@@ -1,22 +1,38 @@
 {
-  "policy": "1순위로 원문 기사/게시물에서 추출한 대표 이미지(og:image·본문 이미지)를 사용하고, 원문에 이미지가 없을 때 기사 대상 대학·기관·주제에 직접 관련된 한국 공공·대학 사진을 매칭한다.",
+  "policy": "1순위로 원문 기사/게시물에서 추출한 실제 보도사진(og:image·본문 이미지)을 사용하고, 구글 뉴스 리다이렉트 등으로 원문 이미지를 직접 가져올 수 없는 경우에만 기사 주제·대상 기관과 직접 관련된 한국 공공·대학·노동 사진을 중복 없이 매칭한다.",
   "default_key": "moe_sejong",
   "pool": {
-    "pnu_campus": {
-      "host": "www.pusan.ac.kr",
-      "path": "/_contents/kor/_Img/07Intro/cplan1_pic4.jpg",
-      "alt": "부산대학교 캠퍼스 전경",
-      "credit": "관련 사진 · 부산대학교 캠퍼스 전경",
-      "fallback_gradient": "linear-gradient(135deg, #16242b 0%, #1c3b47 55%, #11181c 100%)",
-      "keywords": ["거점국립대", "부산대", "전남대", "충남대", "3개교", "육성사업"]
-    },
-    "cabinet_meeting": {
-      "host": "i.namu.wiki",
-      "path": "/i/tz9meQeD3VxGyP34Niqkcj8BXTYuAepQuVAvAsInctJvS6YhRrMnQScdEmA28hht6AJLZQUrdyYEc0dpddo81Q.webp",
-      "alt": "대한민국 국무회의 회의장",
-      "credit": "관련 사진 · 대한민국 국무회의",
+    "edu_audit_assembly": {
+      "host": "cdn.educhang.co.kr",
+      "path": "/news/photo/202610/10120_14063_3442.jpg",
+      "alt": "국회 교육위원회 국정감사 회의장",
+      "credit": "관련 사진 · 국회 교육위원회 국정감사",
       "fallback_gradient": "linear-gradient(135deg, #182026 0%, #1e3238 55%, #121517 100%)",
-      "keywords": ["국무회의", "시행령", "법령", "개정령안", "의안", "평가·인증"]
+      "keywords": ["국감", "국정감사", "교육위원회", "의원", "국회", "법안"]
+    },
+    "three_national_univs": {
+      "host": "wimg.heraldcorp.com",
+      "path": "/news/cms/2026/09/02/news-p.v1.20260901.f24ef0c491364766ab00f6a700f02764_P1.png",
+      "alt": "부산대·전남대·충남대 거점국립대 3개교 전경",
+      "credit": "관련 사진 · 거점국립대 3개교(부산·전남·충남대)",
+      "fallback_gradient": "linear-gradient(135deg, #16242b 0%, #1c3b47 55%, #11181c 100%)",
+      "keywords": ["3개", "선별지원", "거점국립대", "부산대", "전남대", "충남대", "서열화"]
+    },
+    "union_press_conf": {
+      "host": "cdn.laborplus.co.kr",
+      "path": "/news/photo/202507/36006_59481_226.jpg",
+      "alt": "국회 앞 노동조합 기자회견 현장",
+      "credit": "관련 사진 · 노동조합 기자회견",
+      "fallback_gradient": "linear-gradient(135deg, #1e1d24 0%, #2b2938 55%, #141418 100%)",
+      "keywords": ["노조", "교수노조", "대학노조", "공무직", "비정규직", "무기계약직", "반발", "교섭", "처우개선"]
+    },
+    "univ_lecture_hall": {
+      "host": "cdn.daejonilbo.com",
+      "path": "/news/photo/201403/1109202_155325_4121.jpg",
+      "alt": "대학 강의실 강의 모습",
+      "credit": "관련 사진 · 대학 강의 현장",
+      "fallback_gradient": "linear-gradient(135deg, #1b2228 0%, #26343d 55%, #14171a 100%)",
+      "keywords": ["강사", "한국어강사", "초단기 계약", "교원", "강의", "무상교육"]
     },
     "moe_sejong": {
       "host": "ojsfile.ohmynews.com",
@@ -24,15 +40,31 @@
       "alt": "정부세종청사 교육부 청사 전경",
       "credit": "관련 사진 · 정부세종청사 교육부",
       "fallback_gradient": "linear-gradient(135deg, #1b2228 0%, #26343d 55%, #14171a 100%)",
-      "keywords": ["교육부 예산", "119조", "예산", "재정", "회계", "교육부"]
+      "keywords": ["예산", "등록금", "전액 지원", "교육부", "재정", "회계", "0원"]
+    },
+    "pnu_campus": {
+      "host": "www.pusan.ac.kr",
+      "path": "/_contents/kor/_Img/07Intro/cplan1_pic4.jpg",
+      "alt": "부산대학교 캠퍼스 전경",
+      "credit": "관련 사진 · 부산대학교 캠퍼스",
+      "fallback_gradient": "linear-gradient(135deg, #16242b 0%, #1c3b47 55%, #11181c 100%)",
+      "keywords": ["지방 국립대", "국립대", "수도권 쏠림", "지역대학", "육성사업"]
     },
     "kangwon_campus": {
       "host": "cdn.news.unn.net",
       "path": "/news/photo/202607/594489_418763_3638.jpg",
       "alt": "강원대학교 춘천캠퍼스 전경",
-      "credit": "관련 사진 · 강원대학교 캠퍼스 전경",
+      "credit": "관련 사진 · 강원대학교 캠퍼스",
       "fallback_gradient": "linear-gradient(135deg, #1a2126 0%, #2a333b 55%, #141618 100%)",
-      "keywords": ["강원대", "강릉원주대", "목포대", "창원대", "통합", "대학정보공시"]
+      "keywords": ["대학 통합", "통합", "통폐합", "지역인재", "강원대", "목포대", "창원대"]
+    },
+    "cabinet_meeting": {
+      "host": "i.namu.wiki",
+      "path": "/i/tz9meQeD3VxGyP34Niqkcj8BXTYuAepQuVAvAsInctJvS6YhRrMnQScdEmA28hht6AJLZQUrdyYEc0dpddo81Q.webp",
+      "alt": "대한민국 국무회의 회의장",
+      "credit": "관련 사진 · 대한민국 국무회의",
+      "fallback_gradient": "linear-gradient(135deg, #182026 0%, #1e3238 55%, #121517 100%)",
+      "keywords": ["국무회의", "시행령", "법령", "개정령안", "정부"]
     }
   }
 }

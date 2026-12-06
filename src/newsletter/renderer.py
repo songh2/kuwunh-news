@@ -38,9 +38,9 @@ def _load_stock_pool(cfg: AppConfig) -> dict[str, Any]:
 
 
 def _match_stock_image(item: dict[str, Any], stock_data: dict[str, Any], used_keys: set[str]) -> dict[str, str]:
-    # 1순위: 원문 기사/게시물에서 직접 추출했거나 기사에 직접 연결된 관련 사진
+    # 1순위: 원문 기사/게시물에서 직접 추출했거나 기사에 직접 연결된 관련 사진 (구글 뉴스 로고 등 제외)
     direct_url = (item.get("image_url") or "").strip()
-    if direct_url:
+    if direct_url and "j6_cofbog" not in direct_url.lower() and "news.google.com" not in direct_url.lower():
         return {
             "url": direct_url,
             "alt": f"{item.get('headline', '')} 관련 이미지",
@@ -57,10 +57,11 @@ def _match_stock_image(item: dict[str, Any], stock_data: dict[str, Any], used_ke
     for key, info in pool.items():
         hits = sum(1 for kw in info.get("keywords", []) if kw in blob)
         freshness_bonus = 1 if key not in used_keys else 0
-        scored.append((hits, freshness_bonus, key))
+        # 아직 쓰지 않은 관련 사진을 우선 배정해 같은 사진이 연속 중복되지 않게 한다.
+        scored.append((freshness_bonus, hits, key))
 
     scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    chosen_key = scored[0][2] if scored and scored[0][0] > 0 else (default_key if default_key in pool else (next(iter(pool), "")))
+    chosen_key = scored[0][2] if scored else (default_key if default_key in pool else "")
     if chosen_key:
         used_keys.add(chosen_key)
         entry = pool[chosen_key]
