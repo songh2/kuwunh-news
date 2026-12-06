@@ -1,0 +1,36 @@
+{
+  "policy": "언론사 og:image 핫링크를 금지하고, 권리자·라이선스·대체텍스트가 확인된 무료 고해상도 스톡 사진 풀(Unsplash License)만 카테고리·키워드별로 매칭한다. 모든 카드에 '자료사진'을 명시한다.",
+  "cdn_host": "images.unsplash.com",
+  "cdn_params": "fm=jpg&q=80&w=1400&auto=format&fit=crop",
+  "default_key": "campus_modern",
+  "pool": {
+    "campus_hero": {
+      "photo_id": "photo-1769284008279-46e4c97959db",
+      "alt": "현대적인 대학 캠퍼스 건물 외관 자료사진",
+      "credit": "자료사진 · Julia Taubitz (Unsplash License)",
+      "fallback_gradient": "linear-gradient(135deg, #16242b 0%, #1c3b47 55%, #11181c 100%)",
+      "keywords": ["거점국립대", "부산대", "전남대", "충남대", "육성사업", "캠퍼스"]
+    },
+    "budget_library": {
+      "photo_id": "photo-1741707596390-2f0c75580ca5",
+      "alt": "대학 도서관 열람실 내부 자료사진",
+      "credit": "자료사진 · Unsplash License",
+      "fallback_gradient": "linear-gradient(135deg, #1b2228 0%, #26343d 55%, #14171a 100%)",
+      "keywords": ["예산", "재정", "회계", "등록금", "대학재정", "조 원", "억 원"]
+    },
+    "law_conference": {
+      "photo_id": "photo-1794415286919-b9178fea600f",
+      "alt": "정책 회의실 테이블 자료사진",
+      "credit": "자료사진 · Unsplash License",
+      "fallback_gradient": "linear-gradient(135deg, #182026 0%, #1e3238 55%, #121517 100%)",
+      "keywords": ["시행령", "국무회의", "법령", "제도", "의안", "교섭", "노동", "규정"]
+    },
+    "campus_modern": {
+      "photo_id": "photo-1741622197924-5dae6fbd8bef",
+      "alt": "대학 캠퍼스 전경 자료사진",
+      "credit": "자료사진 · Unsplash License",
+      "fallback_gradient": "linear-gradient(135deg, #1a2126 0%, #2a333b 55%, #141618 100%)",
+      "keywords": ["통합", "통폐합", "정보공시", "지부", "지역", "현장"]
+    }
+  }
+}

@@ -386,8 +386,10 @@ class AcceptanceTestSuite(unittest.TestCase):
         bundle = load_revision_bundle(self.db, d["issue_id"], 2)
         html_out = render_mobile_html(bundle, self.cfg)
         kakao_out = render_kakao_copy_text(bundle, self.cfg)
-        self.assertNotIn("<img ", html_out)
-        self.assertIn("원자료 바로 열기", html_out)
+        self.assertIn("discover-card", html_out)
+        self.assertIn("card-media", html_out)
+        self.assertIn("자료사진", html_out)
+        self.assertIn("원문 보기", html_out)
         self.assertIn("지부 확인사항", html_out)
         self.assertIn("boardSeq=107179", kakao_out)
 

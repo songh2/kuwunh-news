@@ -1,8 +1,9 @@
-"""모바일 HTML 소식지, 텔레그램 본문, 카카오톡 전달문 렌더러.
+"""모바일 HTML 소식지(Perplexity Discover 다크모드 포토 피드), 텔레그램 본문, 카카오톡 전달문 렌더러.
 
 웹·텔레그램·카카오톡 모두 동일한 확정 판(issue_revisions + revision_items) 데이터에서 생성한다.
-- 기존 국공립대본부 템플릿(네이비 #0f1b2d, 포인트 레드 #c8392b, 골드 #e8a020, 라이트 #f5f3ee)의 시각 정체성을 계승한다.
-- 언론사 og:image 핫링크를 사용하지 않고 본부 제작 표지와 텍스트 카드를 기본으로 한다.
+- Perplexity Discover 스타일의 다크모드(#191A1A 캔버스, #202222 카드, #20B8CD 틸 포인트, 1px 미세 보더, 16:9 메인 포토 카드, 하단 원 글 출처 바)를 적용한다.
+- 언론사 og:image 핫링크는 금지하며, 권리·라이선스가 확인된 config/stock_images.json 풀에서 카테고리/키워드별로 매칭하고 '자료사진'을 표시한다.
+- 이미지 로드 실패 시 다크 에디토리얼 그라데이션 카드로 즉시 폴백한다.
 - 비공개판에서는 OG 메타태그로 본문이나 인증 토큰을 노출하지 않는다.
 """
 
@@ -13,6 +14,7 @@ import html as html_lib
 import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from .config import AppConfig
 from .db import Database
@@ -24,6 +26,65 @@ SECTION_META = [
     ("followup_correction", "04", "지난 호 후속·정정"),
     ("reference", "05", "참고 · 고등교육 일반"),
 ]
+
+SECTION_LABEL_MAP = {code: label for code, _, label in SECTION_META}
+
+
+def _load_stock_pool(cfg: AppConfig) -> dict[str, Any]:
+    pool_path = cfg.base_dir / "config" / "stock_images.json"
+    if not pool_path.exists():
+        return {"default_key": "default", "pool": {}}
+    return json.loads(pool_path.read_text(encoding="utf-8"))
+
+
+def _match_stock_image(item: dict[str, Any], stock_data: dict[str, Any], used_keys: set[str]) -> dict[str, str]:
+    pool: dict[str, dict[str, Any]] = stock_data.get("pool", {})
+    default_key = stock_data.get("default_key", "")
+    cdn_host = stock_data.get("cdn_host", "")
+    cdn_params = stock_data.get("cdn_params", "")
+    blob = f"{item.get('category_tag', '')} {item.get('target_label', '')} {item.get('headline', '')} {item.get('confirmed_facts', '')}"
+
+    scored: list[tuple[int, int, str]] = []
+    for key, info in pool.items():
+        hits = sum(1 for kw in info.get("keywords", []) if kw in blob)
+        freshness_bonus = 1 if key not in used_keys else 0
+        scored.append((hits, freshness_bonus, key))
+
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    chosen_key = scored[0][2] if scored and scored[0][0] > 0 else (default_key if default_key in pool else (next(iter(pool), "")))
+    if chosen_key:
+        used_keys.add(chosen_key)
+        entry = pool[chosen_key]
+        img_url = entry.get("url", "")
+        if not img_url and cdn_host and entry.get("photo_id"):
+            img_url = f"https://{cdn_host}/{entry['photo_id']}?{cdn_params}"
+        return {
+            "url": img_url,
+            "alt": entry.get("alt", "자료사진"),
+            "credit": entry.get("credit", "자료사진"),
+            "fallback_gradient": entry.get(
+                "fallback_gradient",
+                "linear-gradient(135deg, #182328 0%, #22353d 60%, #141617 100%)",
+            ),
+        }
+    return {
+        "url": "",
+        "alt": "자료사진",
+        "credit": "자료사진",
+        "fallback_gradient": "linear-gradient(135deg, #182328 0%, #22353d 60%, #141617 100%)",
+    }
+
+
+def _extract_domain_label(url: str, fallback: str = "공식 출처") -> tuple[str, str]:
+    if not url or url == "manual":
+        return "본", fallback
+    host = (urlparse(url).netloc or "").replace("www.", "")
+    if "moe.go.kr" in host:
+        return "교", "교육부 · moe.go.kr"
+    if "assembly.go.kr" in host or "data.go.kr" in host:
+        return "국", f"국회사무처 · {host}"
+    initial = host[0].upper() if host else "원"
+    return initial, host or fallback
 
 
 def load_revision_bundle(db: Database, issue_id: int, revision_no: int | None = None) -> dict[str, Any]:
@@ -95,15 +156,77 @@ def compute_bundle_hash(bundle: dict[str, Any]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def _render_photo_card(
+    item: dict[str, Any],
+    img_info: dict[str, str],
+    is_hero: bool,
+) -> str:
+    esc = html_lib.escape
+    sec_label = SECTION_LABEL_MAP.get(item["section_code"], "주요 브리핑")
+    action_badge = "본부 요청" if item["action_type"] == "hq_request" else "지부 확인사항 · 편집 제안"
+    action_cls = "check-badge-hq" if item["action_type"] == "hq_request" else "check-badge-suggest"
+    initial, source_host = _extract_domain_label(item["evidence_url"], item["speaker_attribution"])
+
+    card_cls = "discover-card hero-card" if is_hero else "discover-card feed-card"
+    top_pill = "TOP BRIEF · " + sec_label if is_hero else sec_label
+
+    img_tag = ""
+    if img_info["url"]:
+        loading = "eager" if is_hero else "lazy"
+        img_tag = f'<img class="cover-photo" src="{esc(img_info["url"])}" alt="{esc(img_info["alt"])}" loading="{loading}">'
+
+    return f"""
+    <article class="{card_cls}" data-section="{esc(item['section_code'])}">
+      <div class="card-media" style="background: {esc(img_info['fallback_gradient'])};">
+        {img_tag}
+        <div class="media-scrim"></div>
+        <span class="media-pill">{esc(top_pill)}</span>
+        <span class="media-credit">{esc(img_info['credit'])}</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">{esc(item['category_tag'])}</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">{esc(item['target_label'])}</span>
+        </div>
+
+        <h2 class="card-title">{esc(item['headline'])}</h2>
+
+        <p class="card-summary">{esc(item['confirmed_facts'])}</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="{action_cls}">{esc(action_badge)}</span>
+          </div>
+          <p class="insight-text">{esc(item['branch_check_note'])}</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">{esc(initial)}</span>
+          <div class="source-text">
+            <span class="source-name">{esc(source_host)}</span>
+            <span class="source-date">{esc(item['evidence_dates'])} · {esc(item['speaker_attribution'])}</span>
+          </div>
+        </div>
+        <a class="source-link" href="{esc(item['evidence_url'])}" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    """
+
+
 def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition: bool = False) -> str:
-    """모바일 우선·글자 확대·사진 미표시 환경에서도 가독성이 유지되는 HTML 소식지를 생성한다."""
+    """Perplexity Discover 다크모드 포토 피드 스타일의 모바일/웹 소식지 HTML을 생성한다."""
     issue = bundle["issue"]
     rev = bundle["revision"]
     active = bundle["active_items"]
     esc = html_lib.escape
 
-    # 비공개판은 무해한 공통 제목만 노출(본문·인증 토큰 OG 유출 금지)
-    og_block = ""
     if is_public_edition and cfg.web_public_mode and cfg.web_base_url:
         page_url = f"{cfg.web_base_url.rstrip('/')}/{issue['issue_number']}.html"
         og_block = (
@@ -115,267 +238,540 @@ def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition
     else:
         og_block = '<meta name="robots" content="noindex, nofollow">\n'
 
-    # 대표 기사(첫 화면 핵심 1건)
-    featured = next((i for i in active if i["is_featured"]), active[0] if active else None)
+    stock_data = _load_stock_pool(cfg)
+    used_keys: set[str] = set()
 
-    sections_html: list[str] = []
+    present_sections: list[tuple[str, str]] = []
+    for code, _, label in SECTION_META:
+        if any(i["section_code"] == code for i in active):
+            present_sections.append((code, label))
+
+    filter_pills_html = f'<button class="filter-pill is-active" data-filter="all" type="button">전체 ({len(active)})</button>'
+    for code, label in present_sections:
+        cnt = sum(1 for i in active if i["section_code"] == code)
+        filter_pills_html += f'<button class="filter-pill" data-filter="{esc(code)}" type="button">{esc(label)} ({cnt})</button>'
+
+    hero_html = ""
+    feed_cards_html: list[str] = []
+
     if not active:
-        sections_html.append(
-            """
-            <section class="empty-box" aria-label="안내">
-              <h2>금일 선별된 신규 현안이 없습니다</h2>
-              <p>수집 장애 여부와 출처 상태를 먼저 확인해 주세요. 편집자 수동 입력으로 긴급 현안을 추가할 수 있습니다.</p>
-            </section>
-            """
-        )
+        hero_html = """
+        <section class="empty-state" aria-label="안내">
+          <div class="empty-icon">✦</div>
+          <h2>금일 선별된 신규 현안이 없습니다</h2>
+          <p>수집 장애 여부와 출처 상태를 먼저 확인해 주세요. 편집자 수동 입력으로 긴급 현안을 추가할 수 있습니다.</p>
+        </section>
+        """
     else:
-        for sec_code, sec_num, sec_title in SECTION_META:
-            sec_items = [i for i in active if i["section_code"] == sec_code]
-            if not sec_items:
-                continue  # 자료가 있는 난만 표시
-            cards_html: list[str] = []
-            for it in sec_items:
-                action_badge = "본부 요청" if it["action_type"] == "hq_request" else "지부 확인사항 · 편집 제안"
-                action_cls = "badge-hq" if it["action_type"] == "hq_request" else "badge-suggest"
-                featured_cls = " card-featured" if featured and it["item_id"] == featured["item_id"] else ""
-                cards_html.append(
-                    f"""
-                    <article class="card{featured_cls}">
-                      <div class="card-meta">
-                        <span class="tag-cat">{esc(it['category_tag'])}</span>
-                        <span class="tag-target">{esc(it['target_label'])}</span>
-                      </div>
-                      <h3 class="card-headline">{esc(it['headline'])}</h3>
-                      <div class="card-block">
-                        <div class="block-label">확인된 내용 <span class="speaker">({esc(it['speaker_attribution'])})</span></div>
-                        <p>{esc(it['confirmed_facts'])}</p>
-                      </div>
-                      <div class="card-block check-box">
-                        <div class="block-label"><span class="{action_cls}">{action_badge}</span></div>
-                        <p>{esc(it['branch_check_note'])}</p>
-                      </div>
-                      <div class="card-evidence">
-                        <span class="ev-meta">근거: {esc(it['evidence_summary'])} · {esc(it['evidence_dates'])}</span>
-                        <a class="ev-link" href="{esc(it['evidence_url'])}" target="_blank" rel="noopener noreferrer">원자료 바로 열기 ↗</a>
-                      </div>
-                    </article>
-                    """
-                )
-            sections_html.append(
-                f"""
-                <section class="issue-section">
-                  <div class="sec-head">
-                    <span class="sec-num">{sec_num}</span>
-                    <h2>{esc(sec_title)}</h2>
-                  </div>
-                  {''.join(cards_html)}
-                </section>
-                """
-            )
+        featured = next((i for i in active if i["is_featured"]), active[0])
+        hero_img = _match_stock_image(featured, stock_data, used_keys)
+        hero_html = _render_photo_card(featured, hero_img, is_hero=True)
+
+        others = [i for i in active if i["item_id"] != featured["item_id"]]
+        for it in others:
+            img_info = _match_stock_image(it, stock_data, used_keys)
+            feed_cards_html.append(_render_photo_card(it, img_info, is_hero=False))
 
     correction_banner = ""
     if bundle["corrections"]:
         latest_corr = bundle["corrections"][0]
         correction_banner = (
-            f'<div class="correction-banner" role="status">'
-            f'<strong>정정 안내 (제{rev["revision_no"]}판)</strong> · '
-            f'{esc(latest_corr["reason"])} ({esc(latest_corr["created_at"][:16])})'
+            f'<div class="correction-bar" role="status">'
+            f'<span class="corr-tag">정정판 · 제{rev["revision_no"]}판</span>'
+            f'<span>{esc(latest_corr["reason"])} ({esc(latest_corr["created_at"][:16])})</span>'
             f"</div>"
         )
+
+    feed_grid_section = ""
+    if feed_cards_html:
+        feed_grid_section = f'<section class="feed-grid" aria-label="주요 브리핑 피드">{"".join(feed_cards_html)}</section>'
 
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-{og_block}<title>{esc(cfg.org_name)} 지부장 소식지 {esc(issue['issue_number'])}</title>
+{og_block}<title>{esc(cfg.org_name)} · Discover 브리핑 {esc(issue['issue_number'])}</title>
 <style>
   :root {{
-    --navy: #0f1b2d;
-    --navy-soft: #1a3a5c;
-    --accent: #c8392b;
-    --gold: #e8a020;
-    --bg: #f5f3ee;
-    --card: #ffffff;
-    --ink: #1a202c;
-    --muted: #4a5568;
-    --border: #d4cfc6;
+    --bg-canvas: #191a1a;
+    --bg-surface: #202222;
+    --bg-elevated: #262929;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --teal: #20b8cd;
+    --teal-soft: rgba(32, 184, 205, 0.13);
+    --teal-border: rgba(32, 184, 205, 0.34);
+    --amber: #f0b44c;
+    --red-alert: #e5534b;
+    --text-primary: #ececec;
+    --text-secondary: #b7bcbc;
+    --text-muted: #848a8a;
+    --radius-card: 16px;
+    --radius-sm: 10px;
+    --radius-pill: 999px;
   }}
-  * {{ box-sizing: border-box; }}
-  html {{ font-size: 16px; }}
+
+  *, *::before, *::after {{ box-sizing: border-box; }}
+  html {{ font-size: 16px; background: var(--bg-canvas); color-scheme: dark; }}
   body {{
     margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
     line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
     -webkit-text-size-adjust: 100%;
   }}
-  .wrap {{ max-width: 680px; margin: 0 auto; padding-bottom: 48px; }}
-  .cover {{
-    background: linear-gradient(150deg, var(--navy) 0%, var(--navy-soft) 100%);
-    color: #fff;
-    padding: 28px 20px 24px;
-    border-bottom: 4px solid var(--accent);
+
+  /* ── TOP STICKY BAR (Perplexity Discover Style) ── */
+  .topbar {{
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(25, 26, 26, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-subtle);
   }}
-  .cover-top {{
+  .topbar-inner {{
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 14px 20px 12px;
+  }}
+  .brand-row {{
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     flex-wrap: wrap;
-    gap: 8px;
-    font-size: 0.85rem;
-    color: rgba(255,255,255,0.8);
   }}
-  .cover-badge {{
-    background: var(--accent);
-    color: #fff;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 3px;
-    font-size: 0.8rem;
-  }}
-  .cover h1 {{
-    margin: 14px 0 8px;
-    font-size: 1.6rem;
-    line-height: 1.3;
-    letter-spacing: -0.02em;
-  }}
-  .cover-sub {{
-    margin: 0;
-    font-size: 0.92rem;
-    color: rgba(255,255,255,0.88);
-    border-left: 3px solid var(--gold);
-    padding-left: 10px;
-  }}
-  .correction-banner {{
-    background: #fff5f5;
-    border-bottom: 2px solid var(--accent);
-    color: #7b1e16;
-    padding: 12px 20px;
-    font-size: 0.92rem;
-  }}
-  .content {{ padding: 16px; }}
-  .issue-section {{ margin-bottom: 28px; }}
-  .sec-head {{
+  .brand-left {{
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
-    border-bottom: 2px solid var(--navy);
-    padding-bottom: 6px;
-    margin-bottom: 14px;
   }}
-  .sec-num {{
-    color: var(--accent);
-    font-weight: 800;
-    font-size: 0.9rem;
-  }}
-  .sec-head h2 {{
-    margin: 0;
-    font-size: 1.15rem;
-    color: var(--navy);
-  }}
-  .card {{
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
-    margin-bottom: 14px;
-  }}
-  .card-featured {{
-    border-left: 5px solid var(--accent);
-    box-shadow: 0 2px 8px rgba(15,27,45,0.08);
-  }}
-  .card-meta {{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 8px;
-    font-size: 0.82rem;
-  }}
-  .tag-cat {{
-    background: var(--navy);
-    color: #fff;
-    padding: 2px 8px;
-    border-radius: 4px;
+  .brand-mark {{
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--teal-soft);
+    border: 1px solid var(--teal-border);
+    color: var(--teal);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
     font-weight: 700;
+    flex-shrink: 0;
   }}
-  .tag-target {{
-    background: #edf2f7;
-    color: var(--navy);
-    padding: 2px 8px;
-    border-radius: 4px;
+  .brand-title {{
+    margin: 0;
+    font-family: "AppleMyungjo", "NanumMyeongjo", Georgia, serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }}
+  .brand-org {{
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    display: block;
+    line-height: 1.25;
+  }}
+  .issue-meta-pill {{
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+    white-space: nowrap;
+  }}
+  .issue-meta-pill strong {{ color: var(--teal); font-weight: 600; }}
+
+  /* ── FILTER PILLS ── */
+  .filter-bar {{
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-top: 12px;
+    scrollbar-width: none;
+  }}
+  .filter-bar::-webkit-scrollbar {{ display: none; }}
+  .filter-pill {{
+    appearance: none;
+    border: 1px solid var(--border-subtle);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: var(--radius-pill);
+    padding: 6px 13px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    font-family: inherit;
+  }}
+  .filter-pill:hover {{
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }}
+  .filter-pill.is-active {{
+    background: var(--teal-soft);
+    color: var(--teal);
+    border-color: var(--teal-border);
     font-weight: 600;
   }}
-  .card-headline {{
-    margin: 0 0 12px;
-    font-size: 1.12rem;
-    line-height: 1.4;
-    color: var(--navy);
+
+  /* ── MAIN CONTAINER ── */
+  .container {{
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 22px 20px 56px;
   }}
-  .card-block {{ margin-bottom: 10px; }}
-  .card-block p {{ margin: 4px 0 0; font-size: 0.98rem; }}
-  .block-label {{ font-size: 0.85rem; font-weight: 700; color: var(--navy-soft); }}
-  .speaker {{ font-weight: 400; color: var(--muted); }}
-  .check-box {{
-    background: #faf7f0;
-    border: 1px solid #e6dcc8;
+
+  .correction-bar {{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(229, 83, 75, 0.12);
+    border: 1px solid rgba(229, 83, 75, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    font-size: 0.86rem;
+    color: #f6b8b4;
+  }}
+  .corr-tag {{
+    background: var(--red-alert);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+  }}
+
+  /* ── DISCOVER PHOTO CARDS ── */
+  .discover-card {{
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }}
+  .discover-card:hover {{
+    border-color: var(--teal-border);
+    transform: translateY(-2px);
+  }}
+  .discover-card.is-hidden {{ display: none; }}
+
+  .hero-card {{
+    margin-bottom: 20px;
+  }}
+
+  .card-media {{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }}
+  .card-media img {{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.45s ease;
+  }}
+  .discover-card:hover .card-media img {{
+    transform: scale(1.025);
+  }}
+  .media-scrim {{
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(25, 26, 26, 0.14) 0%,
+      rgba(25, 26, 26, 0.04) 45%,
+      rgba(25, 26, 26, 0.76) 100%
+    );
+    pointer-events: none;
+  }}
+  .media-pill {{
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(25, 26, 26, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--teal);
+    border: 1px solid var(--teal-border);
+    border-radius: var(--radius-pill);
+    padding: 4px 11px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }}
+  .media-credit {{
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    background: rgba(16, 17, 17, 0.76);
+    color: rgba(236, 236, 236, 0.78);
     border-radius: 6px;
-    padding: 10px 12px;
+    padding: 2px 8px;
+    font-size: 0.68rem;
   }}
-  .badge-suggest {{ color: #8c5a00; }}
-  .badge-hq {{ color: var(--accent); }}
-  .card-evidence {{
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--border);
+
+  .card-body {{
+    padding: 20px 22px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }}
+  .hero-card .card-body {{
+    padding: 24px 26px 18px;
+  }}
+
+  .card-tags {{
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 0.78rem;
+  }}
+  .tag-cat {{
+    color: var(--teal);
+    font-weight: 600;
+  }}
+  .tag-dot {{ color: var(--text-muted); }}
+  .tag-target {{ color: var(--text-muted); font-weight: 500; }}
+
+  .card-title {{
+    margin: 0 0 12px;
+    font-family: "AppleMyungjo", "NanumMyeongjo", Georgia, serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+    line-height: 1.42;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }}
+  .hero-card .card-title {{
+    font-size: 1.5rem;
+    line-height: 1.36;
+  }}
+
+  .card-summary {{
+    margin: 0 0 16px;
+    font-size: 0.94rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }}
+  .hero-card .card-summary {{
+    font-size: 0.98rem;
+  }}
+
+  /* ── INSIGHT / BRANCH CHECK BOX (Perplexity Answer Callout) ── */
+  .insight-box {{
+    margin-top: auto;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--teal);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }}
+  .insight-head {{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }}
+  .insight-icon {{ color: var(--teal); font-size: 0.85rem; }}
+  .check-badge-suggest {{ color: var(--amber); }}
+  .check-badge-hq {{ color: #ff8078; }}
+  .insight-text {{
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--text-primary);
+    line-height: 1.62;
+  }}
+
+  /* ── SOURCE FOOTER BAR (Perplexity Citation Chip) ── */
+  .card-source-bar {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 22px;
+    border-top: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.015);
+  }}
+  .hero-card .card-source-bar {{
+    padding: 14px 26px;
+  }}
+  .source-meta {{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }}
+  .source-avatar {{
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--teal);
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }}
+  .source-text {{
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }}
+  .source-name {{
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+  .source-date {{
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+  .source-link {{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--teal);
+    background: var(--teal-soft);
+    border: 1px solid var(--teal-border);
+    border-radius: var(--radius-pill);
+    padding: 6px 13px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.18s ease;
+  }}
+  .source-link:hover {{
+    background: rgba(32, 184, 205, 0.24);
+  }}
+
+  /* ── FEED GRID (2-column on desktop, 1-column on mobile) ── */
+  .feed-grid {{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }}
+
+  .empty-state {{
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    padding: 40px 24px;
+    text-align: center;
+  }}
+  .empty-icon {{ font-size: 1.8rem; color: var(--teal); margin-bottom: 10px; }}
+  .empty-state h2 {{ margin: 0 0 8px; font-size: 1.15rem; }}
+  .empty-state p {{ margin: 0; color: var(--text-secondary); font-size: 0.92rem; }}
+
+  .page-footer {{
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 0.85rem;
-    color: var(--muted);
+    font-size: 0.78rem;
+    color: var(--text-muted);
   }}
-  .ev-link {{
-    display: inline-block;
-    color: var(--navy-soft);
-    font-weight: 700;
-    text-decoration: underline;
-    word-break: break-all;
-  }}
-  .empty-box {{
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 24px 18px;
-  }}
-  footer {{
-    margin-top: 24px;
-    padding: 18px 20px;
-    background: var(--navy);
-    color: rgba(255,255,255,0.82);
-    font-size: 0.82rem;
+  .page-footer strong {{ color: var(--text-secondary); }}
+
+  @media (max-width: 720px) {{
+    .topbar-inner {{ padding: 12px 16px 10px; }}
+    .container {{ padding: 16px 14px 44px; }}
+    .feed-grid {{ grid-template-columns: 1fr; gap: 16px; }}
+    .hero-card .card-body, .card-body {{ padding: 18px 18px 14px; }}
+    .hero-card .card-title {{ font-size: 1.28rem; }}
+    .hero-card .card-source-bar, .card-source-bar {{ padding: 12px 18px; }}
   }}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="cover">
-    <div class="cover-top">
-      <span class="cover-badge">{esc(cfg.org_name)}</span>
-      <span>{esc(issue['issue_date'])} · {esc(issue['issue_number'])} (제{rev['revision_no']}판)</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand-left">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <div>
+            <span class="brand-org">{esc(cfg.org_name)} · {esc(cfg.target_audience)}</span>
+            <h1 class="brand-title">지부장 데일리 브리핑</h1>
+          </div>
+        </div>
+        <div class="issue-meta-pill">
+          {esc(issue['issue_date'])} · <strong>{esc(issue['issue_number'])}</strong> (제{rev['revision_no']}판)
+        </div>
+      </div>
+      <nav class="filter-bar" aria-label="분야 필터">
+        {filter_pills_html}
+      </nav>
     </div>
-    <h1>지부장 정책·노동현안 브리핑</h1>
-    <p class="cover-sub">{esc(cfg.target_audience)} · 오늘 달라진 점과 지부 확인사항</p>
   </header>
-  {correction_banner}
-  <main class="content">
-    {''.join(sections_html)}
+
+  <main class="container">
+    {correction_banner}
+    {hero_html}
+    {feed_grid_section}
+
+    <footer class="page-footer">
+      <div><strong>{esc(cfg.org_name)}</strong> · 비공개 지부장 열람용</div>
+      <div>모든 브리핑은 이용 조건이 확인된 공식·허가 원자료에 근거하며, '편집 제안'은 지부 실무 점검용 안내입니다. 카드 상단 이미지는 저작권이 확인된 자료사진(Unsplash License)입니다.</div>
+    </footer>
   </main>
-  <footer>
-    <div><strong>{esc(cfg.org_name)}</strong> · 비공개 지부장 열람용</div>
-    <div>모든 기사는 확인된 공식·허가 원자료에 근거하며, '편집 제안'은 본부 공식 지침이 아닌 지부 실무 확인용 안내입니다.</div>
-  </footer>
-</div>
+
+  <script>
+    (function () {{
+      var pills = document.querySelectorAll('.filter-pill');
+      var cards = document.querySelectorAll('.discover-card');
+      pills.forEach(function (btn) {{
+        btn.addEventListener('click', function () {{
+          pills.forEach(function (p) {{ p.classList.remove('is-active'); }});
+          btn.classList.add('is-active');
+          var target = btn.getAttribute('data-filter');
+          cards.forEach(function (card) {{
+            if (target === 'all' || card.getAttribute('data-section') === target) {{
+              card.classList.remove('is-hidden');
+            }} else {{
+              card.classList.add('is-hidden');
+            }}
+          }});
+        }});
+      }});
+      document.querySelectorAll('img.cover-photo').forEach(function (img) {{
+        img.addEventListener('error', function () {{
+          img.style.display = 'none';
+        }});
+      }});
+    }})();
+  </script>
 </body>
 </html>
 """
@@ -405,7 +801,7 @@ def render_telegram_message(bundle: dict[str, Any], cfg: AppConfig, is_draft: bo
         if not sec_items:
             continue
         lines.append(f"■ {sec_title}")
-        for idx, it in enumerate(sec_items, start=1):
+        for it in sec_items:
             action_label = "본부 요청" if it["action_type"] == "hq_request" else "지부 확인사항(편집 제안)"
             star = "★ " if it["is_featured"] else ""
             lines.append(f"{star}[{it['category_tag']} · {it['target_label']}] {it['headline']}")
