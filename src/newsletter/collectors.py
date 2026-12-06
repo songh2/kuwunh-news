@@ -25,10 +25,14 @@ from .compliance import ComplianceError, assert_source_permission, is_blocked_ur
 from .config import AppConfig, now_kst_iso
 from .db import Database
 
-# 기사 식별 쿼리 파라미터는 보존하고 추적용 파라미터만 제거한다.
+# 기사 식별 및 정상 페이지 접속에 필수인 쿼리 파라미터는 모두 보존한다.
 PRESERVED_QUERY_KEYS = {
     "boardID",
     "boardSeq",
+    "lev",
+    "m",
+    "s",
+    "opType",
     "billId",
     "billNo",
     "id",
@@ -74,7 +78,67 @@ class CollectedItem:
     has_third_party_rights: bool = False
     is_internal_memo: bool = False
     speaker_label: str = ""
+    image_url: str = ""
+    image_credit: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
+
+
+class _ArticleImageExtractor(HTMLParser):
+    """원문 HTML에서 og:image, twitter:image 또는 본문 대표 이미지를 추출한다."""
+
+    SKIP_PATTERNS = ("logo", "icon", "favicon", "btn_", "banner", "blank", "spacer", "mark", "sns_")
+
+    def __init__(self, page_url: str) -> None:
+        super().__init__()
+        self.page_url = page_url
+        self.og_image: str = ""
+        self.twitter_image: str = ""
+        self.content_images: list[str] = []
+
+    def _abs(self, raw: str) -> str:
+        val = (raw or "").strip()
+        if not val or val.startswith("data:"):
+            return ""
+        return urllib.parse.urljoin(self.page_url, val)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        amap = {k.lower(): (v or "") for k, v in attrs}
+        if t == "meta":
+            prop = amap.get("property", "").lower()
+            name = amap.get("name", "").lower()
+            content = amap.get("content", "")
+            if prop == "og:image" and content and not self.og_image:
+                self.og_image = self._abs(content)
+            elif name in {"twitter:image", "twitter:image:src"} and content and not self.twitter_image:
+                self.twitter_image = self._abs(content)
+        elif t == "img":
+            src = amap.get("src", "") or amap.get("data-src", "")
+            abs_url = self._abs(src)
+            if not abs_url:
+                return
+            lower = abs_url.lower()
+            if any(skip in lower for skip in self.SKIP_PATTERNS):
+                return
+            if any(ext in lower for ext in (".jpg", ".jpeg", ".png", ".webp", "/upload/board/")):
+                self.content_images.append(abs_url)
+
+
+def extract_article_image_url(html_text: str, page_url: str) -> tuple[str, str]:
+    """원문 HTML에서 가장 관련성 높은 대표 이미지 URL과 출처 라벨을 반환한다."""
+    parser = _ArticleImageExtractor(page_url)
+    parser.feed(html_text or "")
+    # 교육부 게시물 첨부/본문 이미지(/upload/board/)가 있으면 최우선
+    for img in parser.content_images:
+        if "/upload/board/" in img.lower():
+            return img, "원문 게시물 이미지"
+    if parser.og_image:
+        return parser.og_image, "원문 대표 이미지(og:image)"
+    if parser.twitter_image:
+        return parser.twitter_image, "원문 대표 이미지"
+    if parser.content_images:
+        return parser.content_images[0], "원문 본문 이미지"
+    return "", ""
 
 
 class _BoardLinkParser(HTMLParser):
@@ -133,6 +197,7 @@ def parse_moe_board_html(source_row: dict[str, Any], html_text: str, limit: int 
     parsed_src = urllib.parse.urlsplit(source_row["url"])
     qs = dict(urllib.parse.parse_qsl(parsed_src.query))
     board_id = qs.get("boardID", "")
+    menu_m = qs.get("m", "020402")
     base_origin = f"{parsed_src.scheme}://{parsed_src.netloc}" if parsed_src.netloc else ""
 
     items: list[CollectedItem] = []
@@ -146,7 +211,7 @@ def parse_moe_board_html(source_row: dict[str, Any], html_text: str, limit: int 
         if seq in seen_seq:
             continue
         seen_seq.add(seq)
-        full_url = f"{base_origin}/boardCnts/viewRenew.do?boardID={board_id}&boardSeq={seq}&lev=0&s=moe"
+        full_url = f"{base_origin}/boardCnts/viewRenew.do?boardID={board_id}&boardSeq={seq}&lev=0&m={menu_m}&s=moe"
         items.append(
             CollectedItem(
                 source_id=source_row["source_id"],
@@ -252,7 +317,7 @@ def store_collected_item(db: Database, item: CollectedItem) -> tuple[int, str]:
                 SET title = ?, excerpt = ?, body_hash = ?, modified_at = ?,
                     collected_at = ?, revision_count = ?, license_note = ?,
                     has_third_party_rights = ?, is_internal_memo = ?, speaker_label = ?,
-                    raw_metadata_json = ?
+                    image_url = ?, image_credit = ?, raw_metadata_json = ?
                 WHERE doc_id = ?
                 """,
                 (
@@ -266,6 +331,8 @@ def store_collected_item(db: Database, item: CollectedItem) -> tuple[int, str]:
                     int(item.has_third_party_rights),
                     int(item.is_internal_memo),
                     item.speaker_label,
+                    item.image_url,
+                    item.image_credit,
                     json.dumps(item.metadata, ensure_ascii=False),
                     existing["doc_id"],
                 ),
@@ -278,8 +345,8 @@ def store_collected_item(db: Database, item: CollectedItem) -> tuple[int, str]:
                 source_id, external_id, canonical_url, raw_url, title, excerpt,
                 body_hash, published_at, modified_at, collected_at, revision_count,
                 license_note, has_third_party_rights, is_internal_memo,
-                speaker_label, raw_metadata_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
+                speaker_label, image_url, image_credit, raw_metadata_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 item.source_id,
@@ -296,6 +363,8 @@ def store_collected_item(db: Database, item: CollectedItem) -> tuple[int, str]:
                 int(item.has_third_party_rights),
                 int(item.is_internal_memo),
                 item.speaker_label,
+                item.image_url,
+                item.image_credit,
                 json.dumps(item.metadata, ensure_ascii=False),
             ),
         )
@@ -315,7 +384,14 @@ def ingest_snapshot_file(db: Database, snapshot_path: Path) -> dict[str, Any]:
     for entry in items_raw:
         entry_url = entry.get("url")
         if not entry_url and moe_tpl and entry.get("board_id") and entry.get("board_seq"):
-            entry_url = moe_tpl.format(board_id=entry["board_id"], board_seq=entry["board_seq"])
+            entry_url = moe_tpl.format(
+                board_id=entry["board_id"],
+                board_seq=entry["board_seq"],
+                menu_m=entry.get("menu_m", "020402"),
+            )
+        img_url = entry.get("image_url", "")
+        if not img_url and entry.get("image_host") and entry.get("image_path"):
+            img_url = f"https://{entry['image_host']}{entry['image_path']}"
         item = CollectedItem(
             source_id=entry["source_id"],
             raw_url=entry_url or "",
@@ -328,6 +404,8 @@ def ingest_snapshot_file(db: Database, snapshot_path: Path) -> dict[str, Any]:
             has_third_party_rights=bool(entry.get("has_third_party_rights", False)),
             is_internal_memo=bool(entry.get("is_internal_memo", False)),
             speaker_label=entry.get("speaker_label", ""),
+            image_url=img_url,
+            image_credit=entry.get("image_credit", ""),
             metadata=entry.get("metadata", {}),
         )
         try:
@@ -456,6 +534,16 @@ def run_live_collection(
 
             src_new = 0
             for item in collected:
+                # 라이브 수집 시 원문 페이지에서 og:image / 본문 대표 이미지를 자동 추출
+                if not item.image_url and item.raw_url.startswith("http"):
+                    try:
+                        detail_html = http_get(item.raw_url, 8)
+                        extracted_img, extracted_credit = extract_article_image_url(detail_html, item.raw_url)
+                        if extracted_img:
+                            item.image_url = extracted_img
+                            item.image_credit = extracted_credit
+                    except Exception:
+                        pass
                 _, st = store_collected_item(db, item)
                 if st in {"inserted", "updated_version"}:
                     src_new += 1

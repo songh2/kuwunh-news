@@ -422,8 +422,8 @@ def create_correction_revision(
                     revision_id, event_id, item_order, section_code, is_featured, excluded,
                     category_tag, target_label, headline, confirmed_facts, branch_check_note,
                     action_type, speaker_attribution, evidence_summary, evidence_url,
-                    evidence_dates, verification_flags_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    evidence_dates, image_url, image_credit, verification_flags_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     new_rev_id,
@@ -442,6 +442,8 @@ def create_correction_revision(
                     row["evidence_summary"],
                     row["evidence_url"],
                     row["evidence_dates"],
+                    row.get("image_url", ""),
+                    row.get("image_credit", ""),
                     row["verification_flags_json"],
                     ts,
                 ),

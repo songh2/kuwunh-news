@@ -38,10 +38,19 @@ def _load_stock_pool(cfg: AppConfig) -> dict[str, Any]:
 
 
 def _match_stock_image(item: dict[str, Any], stock_data: dict[str, Any], used_keys: set[str]) -> dict[str, str]:
+    # 1순위: 원문 기사/게시물에서 직접 추출했거나 기사에 직접 연결된 관련 사진
+    direct_url = (item.get("image_url") or "").strip()
+    if direct_url:
+        return {
+            "url": direct_url,
+            "alt": f"{item.get('headline', '')} 관련 이미지",
+            "credit": (item.get("image_credit") or "원문 관련 이미지").strip(),
+            "fallback_gradient": "linear-gradient(135deg, #16242b 0%, #1e3742 58%, #121517 100%)",
+        }
+
+    # 2순위: 원문에 이미지가 없을 때 기사 대상 대학·기관·주제에 맞는 한국 공공·대학 관련 사진 매칭
     pool: dict[str, dict[str, Any]] = stock_data.get("pool", {})
     default_key = stock_data.get("default_key", "")
-    cdn_host = stock_data.get("cdn_host", "")
-    cdn_params = stock_data.get("cdn_params", "")
     blob = f"{item.get('category_tag', '')} {item.get('target_label', '')} {item.get('headline', '')} {item.get('confirmed_facts', '')}"
 
     scored: list[tuple[int, int, str]] = []
@@ -56,12 +65,12 @@ def _match_stock_image(item: dict[str, Any], stock_data: dict[str, Any], used_ke
         used_keys.add(chosen_key)
         entry = pool[chosen_key]
         img_url = entry.get("url", "")
-        if not img_url and cdn_host and entry.get("photo_id"):
-            img_url = f"https://{cdn_host}/{entry['photo_id']}?{cdn_params}"
+        if not img_url and entry.get("host") and entry.get("path"):
+            img_url = f"https://{entry['host']}{entry['path']}"
         return {
             "url": img_url,
-            "alt": entry.get("alt", "자료사진"),
-            "credit": entry.get("credit", "자료사진"),
+            "alt": entry.get("alt", "관련 자료사진"),
+            "credit": entry.get("credit", "관련 자료사진"),
             "fallback_gradient": entry.get(
                 "fallback_gradient",
                 "linear-gradient(135deg, #182328 0%, #22353d 60%, #141617 100%)",
@@ -173,7 +182,7 @@ def _render_photo_card(
     img_tag = ""
     if img_info["url"]:
         loading = "eager" if is_hero else "lazy"
-        img_tag = f'<img class="cover-photo" src="{esc(img_info["url"])}" alt="{esc(img_info["alt"])}" loading="{loading}">'
+        img_tag = f'<img class="cover-photo" src="{esc(img_info["url"])}" alt="{esc(img_info["alt"])}" loading="{loading}" referrerpolicy="no-referrer">'
 
     return f"""
     <article class="{card_cls}" data-section="{esc(item['section_code'])}">
@@ -743,7 +752,7 @@ def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition
 
     <footer class="page-footer">
       <div><strong>{esc(cfg.org_name)}</strong> · 비공개 지부장 열람용</div>
-      <div>모든 브리핑은 이용 조건이 확인된 공식·허가 원자료에 근거하며, '편집 제안'은 지부 실무 점검용 안내입니다. 카드 상단 이미지는 저작권이 확인된 자료사진(Unsplash License)입니다.</div>
+      <div>모든 브리핑은 이용 조건이 확인된 공식·허가 원자료에 근거하며, '편집 제안'은 지부 실무 점검용 안내입니다. 카드 상단 이미지는 원문에서 추출한 대표 이미지 또는 기사 대상 기관·주제와 직접 관련된 사진입니다.</div>
     </footer>
   </main>
 

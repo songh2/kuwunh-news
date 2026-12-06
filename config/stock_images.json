@@ -1,36 +1,38 @@
 {
-  "policy": "언론사 og:image 핫링크를 금지하고, 권리자·라이선스·대체텍스트가 확인된 무료 고해상도 스톡 사진 풀(Unsplash License)만 카테고리·키워드별로 매칭한다. 모든 카드에 '자료사진'을 명시한다.",
-  "cdn_host": "images.unsplash.com",
-  "cdn_params": "fm=jpg&q=80&w=1400&auto=format&fit=crop",
-  "default_key": "campus_modern",
+  "policy": "1순위로 원문 기사/게시물에서 추출한 대표 이미지(og:image·본문 이미지)를 사용하고, 원문에 이미지가 없을 때 기사 대상 대학·기관·주제에 직접 관련된 한국 공공·대학 사진을 매칭한다.",
+  "default_key": "moe_sejong",
   "pool": {
-    "campus_hero": {
-      "photo_id": "photo-1769284008279-46e4c97959db",
-      "alt": "현대적인 대학 캠퍼스 건물 외관 자료사진",
-      "credit": "자료사진 · Julia Taubitz (Unsplash License)",
+    "pnu_campus": {
+      "host": "www.pusan.ac.kr",
+      "path": "/_contents/kor/_Img/07Intro/cplan1_pic4.jpg",
+      "alt": "부산대학교 캠퍼스 전경",
+      "credit": "관련 사진 · 부산대학교 캠퍼스 전경",
       "fallback_gradient": "linear-gradient(135deg, #16242b 0%, #1c3b47 55%, #11181c 100%)",
-      "keywords": ["거점국립대", "부산대", "전남대", "충남대", "육성사업", "캠퍼스"]
+      "keywords": ["거점국립대", "부산대", "전남대", "충남대", "3개교", "육성사업"]
     },
-    "budget_library": {
-      "photo_id": "photo-1741707596390-2f0c75580ca5",
-      "alt": "대학 도서관 열람실 내부 자료사진",
-      "credit": "자료사진 · Unsplash License",
-      "fallback_gradient": "linear-gradient(135deg, #1b2228 0%, #26343d 55%, #14171a 100%)",
-      "keywords": ["예산", "재정", "회계", "등록금", "대학재정", "조 원", "억 원"]
-    },
-    "law_conference": {
-      "photo_id": "photo-1794415286919-b9178fea600f",
-      "alt": "정책 회의실 테이블 자료사진",
-      "credit": "자료사진 · Unsplash License",
+    "cabinet_meeting": {
+      "host": "i.namu.wiki",
+      "path": "/i/tz9meQeD3VxGyP34Niqkcj8BXTYuAepQuVAvAsInctJvS6YhRrMnQScdEmA28hht6AJLZQUrdyYEc0dpddo81Q.webp",
+      "alt": "대한민국 국무회의 회의장",
+      "credit": "관련 사진 · 대한민국 국무회의",
       "fallback_gradient": "linear-gradient(135deg, #182026 0%, #1e3238 55%, #121517 100%)",
-      "keywords": ["시행령", "국무회의", "법령", "제도", "의안", "교섭", "노동", "규정"]
+      "keywords": ["국무회의", "시행령", "법령", "개정령안", "의안", "평가·인증"]
     },
-    "campus_modern": {
-      "photo_id": "photo-1741622197924-5dae6fbd8bef",
-      "alt": "대학 캠퍼스 전경 자료사진",
-      "credit": "자료사진 · Unsplash License",
+    "moe_sejong": {
+      "host": "ojsfile.ohmynews.com",
+      "path": "/STD_IMG_FILE/2023/0906/IE003200113_STD.jpg",
+      "alt": "정부세종청사 교육부 청사 전경",
+      "credit": "관련 사진 · 정부세종청사 교육부",
+      "fallback_gradient": "linear-gradient(135deg, #1b2228 0%, #26343d 55%, #14171a 100%)",
+      "keywords": ["교육부 예산", "119조", "예산", "재정", "회계", "교육부"]
+    },
+    "kangwon_campus": {
+      "host": "cdn.news.unn.net",
+      "path": "/news/photo/202607/594489_418763_3638.jpg",
+      "alt": "강원대학교 춘천캠퍼스 전경",
+      "credit": "관련 사진 · 강원대학교 캠퍼스 전경",
       "fallback_gradient": "linear-gradient(135deg, #1a2126 0%, #2a333b 55%, #141618 100%)",
-      "keywords": ["통합", "통폐합", "정보공시", "지부", "지역", "현장"]
+      "keywords": ["강원대", "강릉원주대", "목포대", "창원대", "통합", "대학정보공시"]
     }
   }
 }

@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS raw_documents (
     has_third_party_rights INTEGER NOT NULL DEFAULT 0,
     is_internal_memo INTEGER NOT NULL DEFAULT 0,
     speaker_label TEXT NOT NULL DEFAULT '',
+    image_url TEXT NOT NULL DEFAULT '',
+    image_credit TEXT NOT NULL DEFAULT '',
     raw_metadata_json TEXT NOT NULL DEFAULT '{}'
 );
 
@@ -144,6 +146,8 @@ CREATE TABLE IF NOT EXISTS revision_items (
     evidence_summary TEXT NOT NULL DEFAULT '',
     evidence_url TEXT NOT NULL,
     evidence_dates TEXT NOT NULL DEFAULT '',
+    image_url TEXT NOT NULL DEFAULT '',
+    image_credit TEXT NOT NULL DEFAULT '',
     verification_flags_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL
 );

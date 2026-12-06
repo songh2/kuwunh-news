@@ -111,8 +111,10 @@ def _rule_based_card(
         "action_type": "editor_suggestion",
         "speaker_attribution": speaker,
         "evidence_summary": evidence_summary,
-        "evidence_url": doc["canonical_url"],
+        "evidence_url": doc.get("raw_url") or doc["canonical_url"],
         "evidence_dates": evidence_dates,
+        "image_url": doc.get("image_url", ""),
+        "image_credit": doc.get("image_credit", ""),
         "verification_flags": flags,
     }
 
@@ -200,9 +202,10 @@ def build_issue_draft(
             dict(r)
             for r in conn.execute(
                 """
-                SELECT e.*, d.doc_id, d.source_id, d.canonical_url, d.title AS doc_title,
+                SELECT e.*, d.doc_id, d.source_id, d.canonical_url, d.raw_url, d.title AS doc_title,
                        d.excerpt, d.body_hash, d.published_at, d.modified_at, d.collected_at,
-                       d.has_third_party_rights, d.is_internal_memo, d.speaker_label
+                       d.has_third_party_rights, d.is_internal_memo, d.speaker_label,
+                       d.image_url, d.image_credit
                 FROM events e
                 JOIN raw_documents d ON d.doc_id = e.representative_doc_id
                 WHERE d.is_internal_memo = 0
@@ -289,6 +292,7 @@ def build_issue_draft(
             "doc_id": ev["doc_id"],
             "source_id": ev["source_id"],
             "canonical_url": ev["canonical_url"],
+            "raw_url": ev["raw_url"],
             "title": ev["doc_title"],
             "excerpt": ev["excerpt"],
             "body_hash": ev["body_hash"],
@@ -298,6 +302,8 @@ def build_issue_draft(
             "has_third_party_rights": ev["has_third_party_rights"],
             "is_internal_memo": ev["is_internal_memo"],
             "speaker_label": ev["speaker_label"],
+            "image_url": ev.get("image_url", ""),
+            "image_credit": ev.get("image_credit", ""),
         }
         src_row = sources_map.get(ev["source_id"], {})
         card, mode = summarize_event_with_policy(
@@ -318,8 +324,8 @@ def build_issue_draft(
                     revision_id, event_id, item_order, section_code, is_featured, excluded,
                     category_tag, target_label, headline, confirmed_facts, branch_check_note,
                     action_type, speaker_attribution, evidence_summary, evidence_url,
-                    evidence_dates, verification_flags_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    evidence_dates, image_url, image_credit, verification_flags_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     revision_id,
@@ -337,6 +343,8 @@ def build_issue_draft(
                     card["evidence_summary"],
                     card["evidence_url"],
                     card["evidence_dates"],
+                    card.get("image_url", ""),
+                    card.get("image_credit", ""),
                     json.dumps(card["verification_flags"], ensure_ascii=False),
                     ts,
                 ),

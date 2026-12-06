@@ -388,7 +388,7 @@ class AcceptanceTestSuite(unittest.TestCase):
         kakao_out = render_kakao_copy_text(bundle, self.cfg)
         self.assertIn("discover-card", html_out)
         self.assertIn("card-media", html_out)
-        self.assertIn("자료사진", html_out)
+        self.assertIn("관련 사진", html_out)
         self.assertIn("원문 보기", html_out)
         self.assertIn("지부 확인사항", html_out)
         self.assertIn("boardSeq=107179", kakao_out)
