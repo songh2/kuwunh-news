@@ -89,7 +89,10 @@ class CollectedItem:
 class _ArticleImageExtractor(HTMLParser):
     """원문 HTML에서 og:image, twitter:image 또는 본문 대표 이미지를 추출한다."""
 
-    SKIP_PATTERNS = ("logo", "icon", "favicon", "btn_", "banner", "blank", "spacer", "mark", "sns_")
+    SKIP_PATTERNS = (
+        "logo", "icon", "favicon", "btn_", "banner", "blank", "spacer", "mark", "sns_",
+        "j6_cofbog", "news.google.com", "noimage", "no_image", "default_og", "og_default",
+    )
 
     def __init__(self, page_url: str) -> None:
         super().__init__()
@@ -112,9 +115,13 @@ class _ArticleImageExtractor(HTMLParser):
             name = amap.get("name", "").lower()
             content = amap.get("content", "")
             if prop == "og:image" and content and not self.og_image:
-                self.og_image = self._abs(content)
+                cand = self._abs(content)
+                if cand and not any(s in cand.lower() for s in self.SKIP_PATTERNS):
+                    self.og_image = cand
             elif name in {"twitter:image", "twitter:image:src"} and content and not self.twitter_image:
-                self.twitter_image = self._abs(content)
+                cand = self._abs(content)
+                if cand and not any(s in cand.lower() for s in self.SKIP_PATTERNS):
+                    self.twitter_image = cand
         elif t == "img":
             src = amap.get("src", "") or amap.get("data-src", "")
             abs_url = self._abs(src)
@@ -643,7 +650,7 @@ def run_live_collection(
             src_new = 0
             for item in collected:
                 # 라이브 수집 시 원문 페이지에서 og:image / 본문 대표 이미지를 자동 추출
-                if not item.image_url and item.raw_url.startswith("http"):
+                if not item.image_url and item.raw_url.startswith("http") and "news.google.com/" not in item.raw_url:
                     try:
                         detail_html = http_get(item.raw_url, 8)
                         extracted_img, extracted_credit = extract_article_image_url(detail_html, item.raw_url)
