@@ -58,7 +58,7 @@ class TaxonomyScorer:
     def detect_stage(self, text: str) -> str:
         # 부정 표현("확정되지", "미확정" 등)에 포함된 단계 키워드는 오탐을 막기 위해 제외한다.
         negated_cleaned = text
-        for neg in ("미확정", "확정되지", "확정 안", "의결되지", "통과되지", "시행되지", "선정되지"):
+        for neg in ("미확정", "확정되지", "확정 안", "의결되지", "통과되지", "시행되지", "선정되지", "시행령", "시행규칙"):
             negated_cleaned = negated_cleaned.replace(neg, "")
         matched: list[tuple[int, str]] = []
         for kw, rank in self.stage_keywords.items():
