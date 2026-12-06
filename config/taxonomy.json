@@ -1,49 +1,339 @@
 {
   "note": "본부 확정 지부 명단이 연결되기 전의 공개 국공립대학 참고 분류표. 실명·연락처는 포함하지 않으며, 본부 확인 후 소속 지부 정식명·별칭·법인 여부를 갱신한다.",
   "universities": [
-    {"id": "snu", "official_name": "서울대학교", "aliases": ["서울대", "서울대지부", "SNU"], "region": "서울", "is_corporation": true, "group": "국립대학법인"},
-    {"id": "inu", "official_name": "인천대학교", "aliases": ["인천대", "인천대지부", "인천대산단"], "region": "인천", "is_corporation": true, "group": "국립대학법인"},
-    {"id": "pnu", "official_name": "부산대학교", "aliases": ["부산대", "부산대지부"], "region": "부산", "is_corporation": false, "group": "거점국립대"},
-    {"id": "jnu", "official_name": "전남대학교", "aliases": ["전남대", "전남대지부"], "region": "광주·전남", "is_corporation": false, "group": "거점국립대"},
-    {"id": "cnu", "official_name": "충남대학교", "aliases": ["충남대", "충남대지부"], "region": "대전·충남", "is_corporation": false, "group": "거점국립대"},
-    {"id": "knu", "official_name": "경북대학교", "aliases": ["경북대", "경북대지부"], "region": "대구·경북", "is_corporation": false, "group": "거점국립대"},
-    {"id": "cbnu", "official_name": "충북대학교", "aliases": ["충북대", "충북대지부", "충북대산단"], "region": "충북", "is_corporation": false, "group": "거점국립대"},
-    {"id": "jbnu", "official_name": "전북대학교", "aliases": ["전북대", "전북대지부"], "region": "전북", "is_corporation": false, "group": "거점국립대"},
-    {"id": "gnu", "official_name": "경상국립대학교", "aliases": ["경상국립대", "경상대"], "region": "경남", "is_corporation": false, "group": "거점국립대"},
-    {"id": "kangwon", "official_name": "강원대학교", "aliases": ["강원대", "강원대지부", "국립강릉원주대"], "region": "강원", "is_corporation": false, "group": "거점국립대"},
-    {"id": "jejunu", "official_name": "제주대학교", "aliases": ["제주대", "제주대지부"], "region": "제주", "is_corporation": false, "group": "거점국립대"},
-    {"id": "seoultech", "official_name": "서울과학기술대학교", "aliases": ["서울과기대", "서울과기대산단"], "region": "서울", "is_corporation": false, "group": "국가중심국립대"},
-    {"id": "mokpo", "official_name": "국립목포대학교", "aliases": ["목포대", "목포대지부", "전남도립대"], "region": "전남", "is_corporation": false, "group": "국가중심국립대"},
-    {"id": "changwon", "official_name": "국립창원대학교", "aliases": ["창원대", "경남도립남해대", "경남도립거창대"], "region": "경남", "is_corporation": false, "group": "국가중심국립대"},
-    {"id": "kumoh", "official_name": "국립금오공과대학교", "aliases": ["금오공대", "금오공과대"], "region": "경북", "is_corporation": false, "group": "국가중심국립대"},
-    {"id": "hknu", "official_name": "한경국립대학교", "aliases": ["한경대", "한경국립대"], "region": "경기", "is_corporation": false, "group": "국가중심국립대"}
+    {
+      "id": "snu",
+      "official_name": "서울대학교",
+      "aliases": [
+        "서울대",
+        "서울대지부",
+        "SNU"
+      ],
+      "region": "서울",
+      "is_corporation": true,
+      "group": "국립대학법인"
+    },
+    {
+      "id": "inu",
+      "official_name": "인천대학교",
+      "aliases": [
+        "인천대",
+        "인천대지부",
+        "인천대산단"
+      ],
+      "region": "인천",
+      "is_corporation": true,
+      "group": "국립대학법인"
+    },
+    {
+      "id": "pnu",
+      "official_name": "부산대학교",
+      "aliases": [
+        "부산대",
+        "부산대지부"
+      ],
+      "region": "부산",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "jnu",
+      "official_name": "전남대학교",
+      "aliases": [
+        "전남대",
+        "전남대지부"
+      ],
+      "region": "광주·전남",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "cnu",
+      "official_name": "충남대학교",
+      "aliases": [
+        "충남대",
+        "충남대지부"
+      ],
+      "region": "대전·충남",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "knu",
+      "official_name": "경북대학교",
+      "aliases": [
+        "경북대",
+        "경북대지부"
+      ],
+      "region": "대구·경북",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "cbnu",
+      "official_name": "충북대학교",
+      "aliases": [
+        "충북대",
+        "충북대지부",
+        "충북대산단"
+      ],
+      "region": "충북",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "jbnu",
+      "official_name": "전북대학교",
+      "aliases": [
+        "전북대",
+        "전북대지부"
+      ],
+      "region": "전북",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "gnu",
+      "official_name": "경상국립대학교",
+      "aliases": [
+        "경상국립대",
+        "경상대"
+      ],
+      "region": "경남",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "kangwon",
+      "official_name": "강원대학교",
+      "aliases": [
+        "강원대",
+        "강원대지부",
+        "국립강릉원주대"
+      ],
+      "region": "강원",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "jejunu",
+      "official_name": "제주대학교",
+      "aliases": [
+        "제주대",
+        "제주대지부"
+      ],
+      "region": "제주",
+      "is_corporation": false,
+      "group": "거점국립대"
+    },
+    {
+      "id": "seoultech",
+      "official_name": "서울과학기술대학교",
+      "aliases": [
+        "서울과기대",
+        "서울과기대산단"
+      ],
+      "region": "서울",
+      "is_corporation": false,
+      "group": "국가중심국립대"
+    },
+    {
+      "id": "mokpo",
+      "official_name": "국립목포대학교",
+      "aliases": [
+        "목포대",
+        "목포대지부",
+        "전남도립대"
+      ],
+      "region": "전남",
+      "is_corporation": false,
+      "group": "국가중심국립대"
+    },
+    {
+      "id": "changwon",
+      "official_name": "국립창원대학교",
+      "aliases": [
+        "창원대",
+        "경남도립남해대",
+        "경남도립거창대"
+      ],
+      "region": "경남",
+      "is_corporation": false,
+      "group": "국가중심국립대"
+    },
+    {
+      "id": "kumoh",
+      "official_name": "국립금오공과대학교",
+      "aliases": [
+        "금오공대",
+        "금오공과대"
+      ],
+      "region": "경북",
+      "is_corporation": false,
+      "group": "국가중심국립대"
+    },
+    {
+      "id": "hknu",
+      "official_name": "한경국립대학교",
+      "aliases": [
+        "한경대",
+        "한경국립대"
+      ],
+      "region": "경기",
+      "is_corporation": false,
+      "group": "국가중심국립대"
+    }
   ],
   "job_groups": [
-    {"id": "univ_accounting", "label": "대학회계직", "aliases": ["대학회계직원", "대학회계직", "대학회계"]},
-    {"id": "public_worker", "label": "공무직·무기계약직", "aliases": ["공무직", "무기계약직", "자체직원", "실무직", "학사운영직"]},
-    {"id": "assistant", "label": "조교", "aliases": ["조교", "교육조교", "행정조교"]},
-    {"id": "iacf", "label": "산학협력단 직원", "aliases": ["산학협력단", "산단 직원", "산단직원", "산단"]},
-    {"id": "indirect", "label": "간접고용·용역", "aliases": ["간접고용", "용역직원", "파견직", "위탁노동자", "청소·경비"]},
-    {"id": "corp_staff", "label": "법인직원", "aliases": ["법인직원", "국립대학법인 직원"]},
-    {"id": "general_staff", "label": "교직원·대학직원", "aliases": ["교직원", "대학직원", "행정직원", "직원"]}
+    {
+      "id": "univ_accounting",
+      "label": "대학회계직",
+      "aliases": [
+        "대학회계직원",
+        "대학회계직",
+        "대학회계"
+      ]
+    },
+    {
+      "id": "public_worker",
+      "label": "공무직·무기계약직",
+      "aliases": [
+        "공무직",
+        "무기계약직",
+        "자체직원",
+        "실무직",
+        "학사운영직"
+      ]
+    },
+    {
+      "id": "assistant",
+      "label": "조교",
+      "aliases": [
+        "조교",
+        "교육조교",
+        "행정조교"
+      ]
+    },
+    {
+      "id": "iacf",
+      "label": "산학협력단 직원",
+      "aliases": [
+        "산학협력단",
+        "산단 직원",
+        "산단직원",
+        "산단"
+      ]
+    },
+    {
+      "id": "indirect",
+      "label": "간접고용·용역",
+      "aliases": [
+        "간접고용",
+        "용역직원",
+        "파견직",
+        "위탁노동자",
+        "청소·경비"
+      ]
+    },
+    {
+      "id": "corp_staff",
+      "label": "법인직원",
+      "aliases": [
+        "법인직원",
+        "국립대학법인 직원"
+      ]
+    },
+    {
+      "id": "general_staff",
+      "label": "교직원·대학직원",
+      "aliases": [
+        "교직원",
+        "대학직원",
+        "행정직원",
+        "직원"
+      ]
+    }
   ],
   "labor_priority_signals": [
-    "수당", "총인건비", "인건비", "임금", "기본급", "처우개선", "고용승계",
-    "전보", "단체교섭", "임금교섭", "단체협약", "노조", "노동조합", "산업안전",
-    "연장근로", "근로시간", "정원", "인력 충원", "통폐합", "통합", "예산안",
-    "예산", "회계", "특별회계", "구조개혁", "공무직위원회", "고등교육법",
-    "국립대학 육성사업", "거점국립대", "글로컬", "RISE", "규제특례"
+    "수당",
+    "총인건비",
+    "인건비",
+    "임금",
+    "기본급",
+    "처우개선",
+    "고용승계",
+    "전보",
+    "단체교섭",
+    "임금교섭",
+    "단체협약",
+    "노조",
+    "노동조합",
+    "산업안전",
+    "연장근로",
+    "근로시간",
+    "정원",
+    "인력 충원",
+    "통폐합",
+    "통합",
+    "예산안",
+    "예산",
+    "회계",
+    "특별회계",
+    "구조개혁",
+    "공무직위원회",
+    "고등교육법",
+    "국립대학 육성사업",
+    "거점국립대",
+    "글로컬",
+    "RISE",
+    "규제특례"
   ],
   "demotion_keywords": [
-    "입시", "수시", "정시", "경쟁률", "부고", "인사", "동정", "축구", "농구", "축제", "편입학전형", "국가장학금"
+    "입시",
+    "수시",
+    "정시",
+    "경쟁률",
+    "부고",
+    "인사",
+    "동정",
+    "축구",
+    "농구",
+    "축제",
+    "편입학전형",
+    "국가장학금",
+    "개교",
+    "기념식",
+    "표창",
+    "시상식",
+    "취임식",
+    "업무협약",
+    "MOU"
   ],
   "speaker_markers": [
-    {"pattern": "교육부", "label": "교육부 발표"},
-    {"pattern": "국회사무처", "label": "국회 의안"},
-    {"pattern": "총장협의회", "label": "총장협의회 입장"},
-    {"pattern": "교수노조", "label": "교수단체 입장"},
-    {"pattern": "대학 측", "label": "대학 측 설명"},
-    {"pattern": "전국대학노동조합", "label": "노조 측 입장"}
+    {
+      "pattern": "교육부",
+      "label": "교육부 발표"
+    },
+    {
+      "pattern": "국회사무처",
+      "label": "국회 의안"
+    },
+    {
+      "pattern": "총장협의회",
+      "label": "총장협의회 입장"
+    },
+    {
+      "pattern": "교수노조",
+      "label": "교수단체 입장"
+    },
+    {
+      "pattern": "대학 측",
+      "label": "대학 측 설명"
+    },
+    {
+      "pattern": "전국대학노동조합",
+      "label": "노조 측 입장"
+    }
   ],
   "stage_keywords": {
     "검토": 1,
