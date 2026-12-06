@@ -202,12 +202,30 @@ def cmd_run_sample(cfg: AppConfig, db: Database, snapshot_path: Path) -> dict[st
 
 
 
+def _resolve_default_since_date(db: Database, issue_date: str) -> str:
+    """직전 발행 호가 있으면 그 발행일 이후, 없으면 최근 7일(화·목 주기) 기준일을 반환한다."""
+    from datetime import date, timedelta
+    conn = db.connect()
+    try:
+        row = conn.execute(
+            "SELECT MAX(issue_date) AS last_date FROM issues WHERE status IN ('approved', 'published')"
+        ).fetchone()
+        if row and row["last_date"]:
+            return str(row["last_date"])
+    finally:
+        conn.close()
+    dt = date.fromisoformat(issue_date)
+    return (dt - timedelta(days=7)).isoformat()
+
+
 def cmd_daily_run(
     cfg: AppConfig,
     db: Database,
     *,
     auto_publish: bool = False,
     fallback_snapshot: Path | None = None,
+    since_date: str | None = None,
+    until_date: str | None = None,
 ) -> dict[str, Any]:
     """매일 오전 08:30 KST 실행용 일괄 파이프라인.
 
@@ -229,7 +247,17 @@ def cmd_daily_run(
     cluster_res = process_unclustered_documents(db, cfg)
     issue_date = now_kst().strftime("%Y-%m-%d")
     issue_number = f"DAILY-{now_kst().strftime('%Y%m%d')}"
-    draft_res = build_issue_draft(db, cfg, issue_date, issue_number)
+    eff_since = since_date or _resolve_default_since_date(db, issue_date)
+    eff_until = until_date or issue_date
+    draft_res = build_issue_draft(
+        db,
+        cfg,
+        issue_date,
+        issue_number,
+        since_date=eff_since,
+        until_date=eff_until,
+        exclude_previously_published=True,
+    )
     issue_id = draft_res["issue_id"]
     rev_no = draft_res["revision_no"]
     outputs = export_revision_outputs(db, cfg, issue_id, rev_no)
@@ -237,6 +265,7 @@ def cmd_daily_run(
     result: dict[str, Any] = {
         "issue_date": issue_date,
         "issue_number": issue_number,
+        "date_window": {"since": eff_since, "until": eff_until},
         "revision_no": rev_no,
         "collection": collect_res,
         "used_fallback_snapshot": used_fallback,
@@ -292,6 +321,8 @@ def main(argv: list[str] | None = None) -> int:
     p_daily = sub.add_parser("daily-run", help="매일 08:30 KST 정기 수집·큐레이션·초안(옵션 시 자동 발송)")
     p_daily.add_argument("--auto-publish", action="store_true", help="승인 후 지정 텔레그램 채널에 즉시 발송")
     p_daily.add_argument("--fallback-snapshot", default="", help="신규 수집 0건 시 사용할 보조 스냅샷 경로(시험용)")
+    p_daily.add_argument("--since", default="", help="수집 기사 발행일 하한 (YYYY-MM-DD, 미지정 시 직전 발행일 이후)")
+    p_daily.add_argument("--until", default="", help="수집 기사 발행일 상한 (YYYY-MM-DD, 미지정 시 오늘)")
 
     p_sample = sub.add_parser("run-sample", help="실제 공식 자료 기반 비공개 견본·수정·시험발송 일괄 실행")
     p_sample.add_argument(
@@ -353,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         fb = Path(args.fallback_snapshot) if args.fallback_snapshot else None
         if fb and not fb.is_absolute():
             fb = (cfg.base_dir / fb).resolve()
-        res = cmd_daily_run(cfg, db, auto_publish=args.auto_publish, fallback_snapshot=fb)
+        res = cmd_daily_run(cfg, db, auto_publish=args.auto_publish, fallback_snapshot=fb, since_date=args.since or None, until_date=args.until or None)
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
 

@@ -345,6 +345,9 @@ def build_issue_draft(
     issue_date: str,
     issue_number: str,
     max_items: int = 8,
+    since_date: str | None = None,
+    until_date: str | None = None,
+    exclude_previously_published: bool = True,
 ) -> dict[str, Any]:
     """수집·클러스터링된 사건으로 일자별 초안(1판)을 생성한다.
 
@@ -352,18 +355,49 @@ def build_issue_draft(
     """
     conn = db.connect()
     try:
+        where_clauses = ["d.is_internal_memo = 0"]
+        params: list[Any] = []
+
+        # 이전 발행 호에 이미 수록된 사건은 화·목 정기 호 간 중복 방지를 위해 제외
+        if exclude_previously_published:
+            where_clauses.append(
+                """
+                e.event_id NOT IN (
+                    SELECT DISTINCT ri.event_id
+                    FROM revision_items ri
+                    JOIN issue_revisions ir ON ir.revision_id = ri.revision_id
+                    JOIN issues i ON i.issue_id = ir.issue_id
+                    WHERE ri.event_id IS NOT NULL
+                      AND ri.excluded = 0
+                      AND i.status IN ('approved', 'published')
+                      AND i.issue_number != ?
+                )
+                """
+            )
+            params.append(issue_number)
+
+        if since_date:
+            where_clauses.append("COALESCE(NULLIF(d.published_at, ''), substr(d.collected_at, 1, 10)) >= ?")
+            params.append(since_date)
+        if until_date:
+            where_clauses.append("COALESCE(NULLIF(d.published_at, ''), substr(d.collected_at, 1, 10)) <= ?")
+            params.append(until_date)
+
+        where_sql = " AND ".join(where_clauses)
+        params.append(max_items)
         events = [
             dict(r)
             for r in conn.execute(
-                """
+                f"""
                 SELECT e.*, d.doc_id, d.source_id, d.canonical_url, d.raw_url, d.title AS doc_title,
                        d.excerpt, d.body_hash, d.published_at, d.modified_at, d.collected_at,
                        d.has_third_party_rights, d.is_internal_memo, d.speaker_label,
                        d.image_url, d.image_credit
                 FROM events e
                 JOIN raw_documents d ON d.doc_id = e.representative_doc_id
-                WHERE d.is_internal_memo = 0
+                WHERE {where_sql}
                 ORDER BY
+                    COALESCE(NULLIF(d.published_at, ''), substr(d.collected_at, 1, 10)) DESC,
                     CASE e.section_code
                         WHEN 'action_today' THEN 1
                         WHEN 'national_policy' THEN 2
@@ -375,7 +409,7 @@ def build_issue_draft(
                     e.event_id DESC
                 LIMIT ?
                 """,
-                (max_items,),
+                tuple(params),
             ).fetchall()
         ]
         sources_map = {

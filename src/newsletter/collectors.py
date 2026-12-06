@@ -263,6 +263,8 @@ def resolve_rss_endpoint(source_row: dict[str, Any]) -> str:
     raw_url = (source_row.get("url") or "").strip()
     if raw_url.startswith("gnews:"):
         q = raw_url[len("gnews:"):].strip()
+        if "when:" not in q and "after:" not in q:
+            q = f"({q}) when:14d"
         params = urllib.parse.urlencode({"q": q, "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
         return f"https://news.google.com/rss/search?{params}"
     if raw_url and not raw_url.startswith("http"):
