@@ -137,6 +137,8 @@ def cmd_run_sample(cfg: AppConfig, db: Database, snapshot_path: Path) -> dict[st
     rev1_paths = export_revision_outputs(db, cfg, issue_id, 1)
 
     # 담당자(주 편집자 100001) 수정 시뮬레이션: 1번 기사 제목 보강 + 확인사항을 본부 확인용으로 다듬기
+    rev1_bundle = load_revision_bundle(db, issue_id, 1)
+    first_item = rev1_bundle["active_items"][0]
     primary_editor = sorted(cfg.primary_editor_ids)[0]
     edit1 = apply_item_edit(
         db,
@@ -144,11 +146,10 @@ def cmd_run_sample(cfg: AppConfig, db: Database, snapshot_path: Path) -> dict[st
         issue_id=issue_id,
         expected_revision_no=1,
         editor_id=primary_editor,
-        item_order=1,
+        item_order=int(first_item["item_order"]),
         operation="edit_title",
-        new_value="거점국립대 지원 대상 3개교 선정 — 부산·전남·충남대(대학당 약 700억 원)",
+        new_value=f"[핵심] {first_item['headline']}",
     )
-    # 대리 편집자(100002)가 이어서 2판의 확인사항을 보완해 3판 생성
     deputy_editor = sorted(cfg.deputy_editor_ids)[0] if cfg.deputy_editor_ids else primary_editor
     edit2 = apply_item_edit(
         db,
@@ -156,9 +157,9 @@ def cmd_run_sample(cfg: AppConfig, db: Database, snapshot_path: Path) -> dict[st
         issue_id=issue_id,
         expected_revision_no=2,
         editor_id=deputy_editor,
-        item_order=1,
+        item_order=int(first_item["item_order"]),
         operation="edit_check",
-        new_value="부산대·전남대·충남대 지부는 대학 사업계획서와 세부 예산에서 인력 충원·인건비 반영 여부를 확인할 수 있습니다. 이 발표만으로 직원 임금 인상 여부를 판단하기는 어렵습니다.",
+        new_value=f"{first_item['branch_check_note']} (본부·지부 공동 점검 권고)",
     )
 
     diffs = diff_revisions(db, issue_id, 1, 3)
