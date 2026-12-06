@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets & local runtime
+.env
+.env.local
+*.pem
+*.key
+
+# Databases & generated outputs (비공개 소식지·로컬 데이터 제외)
+*.db
+*.db-wal
+*.db-shm
+data/runtime/
+output/
+backups/
+logs/
+
+# macOS
+.DS_Store

@@ -1,0 +1,126 @@
+{
+  "registry_version": "2026-12-06",
+  "policy_note": "권한 플래그가 true로 확인되지 않은 작업(수집·저장·AI입력·요약·이미지)은 실행하지 않는다. 네이버 검색 API 및 미확인 크롤링은 기본 금지한다.",
+  "blocked_providers": [
+    "naver"
+  ],
+  "sources": [
+    {
+      "source_id": "moe_press",
+      "organization": "교육부",
+      "name": "교육부 보도자료",
+      "url": "https://www.moe.go.kr/boardCnts/listRenew.do?boardID=294&m=020402&s=moe",
+      "collector_type": "moe_board",
+      "board_id": "294",
+      "terms_basis": "공공누리 제1유형(출처표시) 및 교육부 누리집 공공저작물 이용조건 확인. 첨부파일의 제3자 권리 표시 우선.",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": false
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "게시물별 공공누리 유형과 첨부파일 제3자 저작권 표시를 건별 확인한다."
+    },
+    {
+      "source_id": "moe_policy_univ",
+      "organization": "교육부",
+      "name": "교육부 대학(원)교육 정책자료",
+      "url": "https://www.moe.go.kr/boardCnts/listRenew.do?boardID=337&m=0303&s=moe",
+      "collector_type": "moe_board",
+      "board_id": "337",
+      "terms_basis": "공공누리 제1유형(출처표시) 및 교육부 누리집 공공저작물 이용조건 확인.",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": false
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "국립대학 육성사업, 대학 규제, 정원·편입학 기본계획 등 수록."
+    },
+    {
+      "source_id": "moe_explain",
+      "organization": "교육부",
+      "name": "교육부 보도설명·반박",
+      "url": "https://www.moe.go.kr/boardCnts/listRenew.do?boardID=340&m=020402&s=moe",
+      "collector_type": "moe_board",
+      "board_id": "340",
+      "terms_basis": "교육부 공공저작물 이용조건 확인.",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": false
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "발표일·등록일·수정일을 분리 기록한다."
+    },
+    {
+      "source_id": "assembly_bills",
+      "organization": "국회사무처",
+      "name": "국회사무처 의안정보 통합 API",
+      "url": "https://www.data.go.kr/data/15126134/openapi.do",
+      "collector_type": "assembly_bill_api",
+      "terms_basis": "공공데이터포털 국회사무처 의안정보 통합 API 이용허락 (키 발급 후 활성화).",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": false
+      },
+      "retention_days": 365,
+      "enabled": false,
+      "notes": "ASSEMBLY_BILL_API_KEY 설정 후 활성화. 의안 ID·처리단계·일자만 원자료 기준 게재."
+    },
+    {
+      "source_id": "union_hq_manual",
+      "organization": "전국대학노동조합 국공립대본부",
+      "name": "본부·지부 공식 발표 및 편집자 수동 입력",
+      "url": "manual",
+      "collector_type": "manual_link",
+      "terms_basis": "본부 자체 작성문 및 저자 배포 동의 자료, 또는 편집자가 독립 확인한 사실+출처 링크.",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": false,
+        "allow_summarize": false,
+        "allow_image_use": false
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "내부 교섭 메모·제보자 신원은 외부 AI 입력 및 공유 카드에서 제외한다."
+    },
+    {
+      "source_id": "regional_press_pending",
+      "organization": "지역언론·대학전문지(미검증 템플릿)",
+      "name": "지역언론·전문지 (이용조건 확인 전 비활성)",
+      "url": "",
+      "collector_type": "rss_pending",
+      "terms_basis": "미확인 — RSS 제공, 자동수집, 저장, 외부 AI 처리, 요약 재배포, 이미지 범위를 개별 확인하기 전까지 비활성 유지.",
+      "terms_verified_at": "",
+      "permissions": {
+        "allow_collect": false,
+        "allow_store_excerpt": false,
+        "allow_ai_input": false,
+        "allow_summarize": false,
+        "allow_image_use": false
+      },
+      "retention_days": 30,
+      "enabled": false,
+      "notes": "권한 확인 전에는 외부 AI 입력 및 본문 저장을 끄고 편집자 독립 확인 사실+출처 링크만 사용."
+    }
+  ]
+}

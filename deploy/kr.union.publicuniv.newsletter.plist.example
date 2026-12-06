@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 법률자문 AI 서비스 라벨과 완전히 분리된 전용 라벨 -->
+    <key>Label</key>
+    <string>kr.union.publicuniv.newsletter.daily</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/python3.12</string>
+        <string>-m</string>
+        <string>newsletter.cli</string>
+        <string>collect</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/hohyun/Documents/소식지자동화/daily-newsletter</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/Users/hohyun/Documents/소식지자동화/daily-newsletter/src</string>
+        <key>TZ</key>
+        <string>Asia/Seoul</string>
+    </dict>
+
+    <!-- 매일 오전 07:30 KST 초안 수집 실행 (단일 스케줄러, NAS/n8n 이중 예약 금지) -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>7</integer>
+        <key>Minute</key>
+        <integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/Users/hohyun/Documents/소식지자동화/daily-newsletter/logs/launchd_stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/hohyun/Documents/소식지자동화/daily-newsletter/logs/launchd_stderr.log</string>
+
+    <!-- 재부팅 후 자동 로드되되, 미승인 호를 무인 발행하지 않도록 collect/초안만 실행 -->
+    <key>RunAtLoad</key>
+    <false/>
+</dict>
+</plist>
