@@ -107,7 +107,19 @@ class TaxonomyScorer:
                 "공무직", "대학회계", "조교", "전국대학노동조합",
             )
         )
-        if not is_higher_ed and not univs and not jobs:
+        # 공공기관(국립대) 단체협약 활용 정책 및 노동법률·노동위원회 판정 핵심 신호
+        is_public_labor_or_law = bool(signals) and any(
+            k in text
+            for k in (
+                "공공부문", "공공기관", "공무원", "단체협약", "단체교섭", "임금교섭",
+                "노동위원회", "중앙노동위원회", "중노위", "지방노동위원회", "지노위",
+                "부당해고", "부당노동행위", "차별시정", "교섭단위", "원청 사용자성",
+                "통상임금", "최저임금", "근로기준법", "노조법", "취업규칙", "임금체계",
+                "정년연장", "육아 단축근무", "육아휴직", "호봉", "경력 인정", "의무복무",
+                "제대군인", "퇴직급여", "산업안전", "중대재해",
+            )
+        )
+        if not is_higher_ed and not is_public_labor_or_law and not univs and not jobs:
             return ScoringResult(
                 universities=univs,
                 job_groups=jobs,
@@ -120,7 +132,7 @@ class TaxonomyScorer:
                 section_code="reference",
                 priority_score=0.0,
                 should_include=False,
-                drop_reason="국공립대·고등교육·대학노동 관련성 없음",
+                drop_reason="국공립대·고등교육·공공부문 노동법률 관련성 없음",
             )
 
         if demotions and not (signals or jobs) and score < 10.0:
@@ -140,11 +152,13 @@ class TaxonomyScorer:
             )
 
         # 분야 분류
-        if any(k in text for k in ("예산", "회계", "인건비", "수당", "임금", "지원 대상", "억 원", "조 원")):
+        if any(k in text for k in ("노동위원회", "중노위", "지노위", "부당해고", "부당노동행위", "차별시정", "교섭단위", "원청 사용자성", "대법원", "행정법원", "판결", "판정")):
+            category = "노동법률·판정"
+        elif any(k in text for k in ("예산", "회계", "인건비", "수당", "임금", "호봉", "통상임금", "최저임금", "지원 대상", "억 원", "조 원")):
             category = "대학재정"
-        elif any(k in text for k in ("단체교섭", "임금교섭", "고용승계", "전보", "연장근로", "처우개선", "공무직위원회")):
+        elif any(k in text for k in ("단체교섭", "임금교섭", "단체협약", "고용승계", "전보", "연장근로", "처우개선", "공무직위원회", "육아휴직", "단축근무", "정년연장", "경력 인정")):
             category = "노동·교섭"
-        elif any(k in text for k in ("고등교육법", "시행령", "의안", "국무회의", "규제특례", "통폐합", "통합")):
+        elif any(k in text for k in ("고등교육법", "근로기준법", "노조법", "제대군인법", "시행령", "의안", "국무회의", "규제특례", "통폐합", "통합")):
             category = "법령·제도"
         else:
             category = "고등교육"

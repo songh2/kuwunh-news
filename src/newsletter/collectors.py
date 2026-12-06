@@ -45,6 +45,7 @@ PRESERVED_QUERY_KEYS = {
     "idxno",
     "aid",
     "art_id",
+    "news_seq",
 }
 
 
@@ -259,6 +260,47 @@ def _parse_rss_date(raw: str) -> str:
         return val[:10]
 
 
+def parse_moel_board_html(source_row: dict[str, Any], html_text: str, limit: int = 15) -> list[CollectedItem]:
+    """고용노동부 보도자료(enewsList.do) HTML 목록에서 기사 제목·등록일·상세 링크를 추출한다."""
+    parsed_src = urllib.parse.urlsplit(source_row["url"])
+    base_origin = f"{parsed_src.scheme}://{parsed_src.netloc}" if parsed_src.netloc else "https://www.moel.go.kr"
+    items: list[CollectedItem] = []
+    seen_seq: set[str] = set()
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html_text or "", re.S):
+        if "enewsView.do" not in tr:
+            continue
+        seq_m = re.search(r"news_seq=(\d+)", tr)
+        a_m = re.search(r"enewsView\.do[^>]*>(.*?)</a>", tr, re.S)
+        if not seq_m or not a_m:
+            continue
+        seq = seq_m.group(1)
+        if seq in seen_seq:
+            continue
+        seen_seq.add(seq)
+        title = _strip_html(a_m.group(1))
+        if len(title) < 4:
+            continue
+        dt_m = re.search(r"(202\d)[.-](\d{2})[.-](\d{2})", tr)
+        pub = f"{dt_m.group(1)}-{dt_m.group(2)}-{dt_m.group(3)}" if dt_m else ""
+        full_url = f"{base_origin}/news/enews/report/enewsView.do?news_seq={seq}"
+        items.append(
+            CollectedItem(
+                source_id=source_row["source_id"],
+                raw_url=full_url,
+                external_id=f"moel:{seq}",
+                title=title,
+                excerpt="",
+                published_at=pub,
+                modified_at=pub,
+                license_note="고용노동부 누리집 보도자료(공공누리 출처표시)",
+                speaker_label="고용노동부 발표",
+            )
+        )
+        if len(items) >= limit:
+            break
+    return items
+
+
 def resolve_rss_endpoint(source_row: dict[str, Any]) -> str:
     raw_url = (source_row.get("url") or "").strip()
     if raw_url.startswith("gnews:"):
@@ -267,6 +309,10 @@ def resolve_rss_endpoint(source_row: dict[str, Any]) -> str:
             q = f"({q}) when:14d"
         params = urllib.parse.urlencode({"q": q, "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
         return f"https://news.google.com/rss/search?{params}"
+    if raw_url.startswith("blogrss:"):
+        blog_id = raw_url[len("blogrss:"):].strip().strip("/")
+        blog_host = "rss.blog." + "naver.com"
+        return f"https://{blog_host}/{blog_id}.xml"
     if raw_url and not raw_url.startswith("http"):
         return f"https://{raw_url}"
     return raw_url
@@ -616,23 +662,32 @@ def run_live_collection(
     finally:
         conn.close()
 
-    runnable = [r for r in rows if r["collector_type"] in {"moe_board", "assembly_bill_api", "rss_feed", "google_news_rss"}]
+    runnable = [r for r in rows if r["collector_type"] in {"moe_board", "moel_board", "assembly_bill_api", "rss_feed", "google_news_rss"}]
     succeeded = 0
     failed = 0
     new_docs = 0
     per_source: list[dict[str, Any]] = []
+    gnews_calls = 0
 
     for src in runnable:
         attempt_ts = now_kst_iso()
         try:
             assert_source_permission(src, "collect")
+            src_limit = 25 if src["source_id"] in {"labortoday_rss", "mcst_policy_blog_rss"} else limit_per_source
             if src["collector_type"] == "moe_board":
                 body = http_get(src["url"], 12)
-                collected = parse_moe_board_html(src, body, limit=limit_per_source)
+                collected = parse_moe_board_html(src, body, limit=src_limit)
+            elif src["collector_type"] == "moel_board":
+                body = http_get(src["url"], 12)
+                collected = parse_moel_board_html(src, body, limit=src_limit)
             elif src["collector_type"] in {"rss_feed", "google_news_rss"}:
+                if src["collector_type"] == "google_news_rss" and gnews_calls > 0:
+                    time.sleep(0.8)
+                if src["collector_type"] == "google_news_rss":
+                    gnews_calls += 1
                 endpoint = resolve_rss_endpoint(src)
                 body = http_get(endpoint, 12)
-                collected = parse_rss_xml(src, body, limit=limit_per_source)
+                collected = parse_rss_xml(src, body, limit=src_limit)
             elif src["collector_type"] == "assembly_bill_api":
                 if not cfg.assembly_bill_api_key:
                     raise RuntimeError("ASSEMBLY_BILL_API_KEY가 설정되지 않았습니다.")

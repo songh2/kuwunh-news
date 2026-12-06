@@ -26,17 +26,29 @@ class ComplianceError(PermissionError):
     """이용조건 또는 비공개 정책 위반 시 발생."""
 
 
+ALLOWED_OFFICIAL_BLOG_PATHS = (
+    "/we-korea",
+    "/we-korea.xml",
+)
+
+
 def is_blocked_url(url: str, blocked_tokens: Iterable[str] = DEFAULT_BLOCKED_TOKENS) -> bool:
     if not url:
         return False
     lower = url.lower()
     parsed = urlparse(lower)
     host = parsed.netloc
+    path = parsed.path or ""
+    # 문화체육관광부 대한민국 정책브리핑 공식 블로그(we-korea) RSS·게시글은 공식 정부 출처로 허용한다.
+    if host.endswith("blog.naver.com") and any(
+        path == allowed or path.startswith(f"{allowed}/") for allowed in ALLOWED_OFFICIAL_BLOG_PATHS
+    ):
+        return False
     for token in blocked_tokens:
         t = token.lower().strip()
         if not t:
             continue
-        if t in host and ("openapi" in host or "search" in host or "/api" in parsed.path or host.endswith(f"{t}.com")):
+        if t in host and ("openapi" in host or "search" in host or "/api" in path or host.endswith(f"{t}.com")):
             return True
     return False
 

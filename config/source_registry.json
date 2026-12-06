@@ -60,7 +60,64 @@
       },
       "retention_days": 180,
       "enabled": true,
-      "notes": "공공부문 공무직·비정규직·대학노조 교섭 핵심 출처."
+      "notes": "공공부문 공무직·비정규직·대학노조 교섭 및 매일노동법률 핵심 출처."
+    },
+    {
+      "source_id": "labortoday_law_rss",
+      "organization": "매일노동뉴스(매일노동법률)",
+      "name": "매일노동법률 — 사건분야·노동위원회·판결",
+      "url": "gnews:site:labortoday.co.kr (노동위원회 OR 중노위 OR 지노위 OR 판결 OR 판정 OR 부당해고 OR 부당노동행위 OR 통상임금 OR 단체협약 OR 교섭단위 OR 차별시정)",
+      "collector_type": "google_news_rss",
+      "terms_basis": "매일노동뉴스 매일노동법률(사건분야·노동위원회·판결) 공개 메타데이터·원문 링크 유입.",
+      "terms_verified_at": "2026-12-07",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 180,
+      "enabled": true,
+      "notes": "매일노동법률(S2N72 등) 사건분야·노동위원회 판정·대법원/행정법원 판결 전용 수집."
+    },
+    {
+      "source_id": "mcst_policy_blog_rss",
+      "organization": "문화체육관광부 정책브리핑",
+      "name": "문화체육관광부 정책브리핑 공식 블로그(we-korea) RSS",
+      "url": "blogrss:we-korea",
+      "collector_type": "rss_feed",
+      "terms_basis": "문화체육관광부 대한민국 정책브리핑 공식 블로그 공개 RSS 피드(공공저작물 출처표시·원문 링크 유입).",
+      "terms_verified_at": "2026-12-07",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "국립대학(공공기관) 단체협약·임금·호봉·휴가·복무 제도 개선에 참고할 정부 정책 브리핑 수집."
+    },
+    {
+      "source_id": "moel_press",
+      "organization": "고용노동부",
+      "name": "고용노동부 보도자료(뉴스·소식)",
+      "url": "https://www.moel.go.kr/news/enews/report/enewsList.do",
+      "collector_type": "moel_board",
+      "terms_basis": "고용노동부 누리집 보도자료 공공누리(출처표시) 및 공식 링크 유입.",
+      "terms_verified_at": "2026-12-07",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": false
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "고용노동부 보도자료·설명자료 중 노사관계·단체협약·임금·근로시간·산업안전·공공부문 현안 수집."
     },
     {
       "source_id": "google_news_public_labor_rss",
