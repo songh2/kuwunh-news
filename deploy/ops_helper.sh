@@ -14,7 +14,7 @@ case "${1:-status}" in
     cp "$PLIST_SRC" "$PLIST_DEST"
     launchctl bootout "gui/$UID_NUM/$LABEL" 2>/dev/null || true
     launchctl bootstrap "gui/$UID_NUM" "$PLIST_DEST"
-    echo "[완료] 매일 오전 08:30 KST 자동 큐레이션 스케줄러 등록: $PLIST_DEST"
+    echo "[완료] 평일(월~금) 오전 08:30 KST 자동 큐레이션 스케줄러 등록: $PLIST_DEST"
     ;;
   pause)
     echo "[운영] 스케줄러 일시정지: $LABEL"
