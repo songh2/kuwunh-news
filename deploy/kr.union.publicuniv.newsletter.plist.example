@@ -25,28 +25,12 @@
         <string>Asia/Seoul</string>
     </dict>
 
-    <!-- 평일(월~금, Weekday 1~5) 오전 08:30 KST 실행 (토·일 제외, 단일 스케줄러) -->
+    <!-- 매주 화요일(Weekday 2), 목요일(Weekday 4) 오전 08:30 KST 실행 (주 2회, 단일 스케줄러) -->
     <key>StartCalendarInterval</key>
     <array>
         <dict>
             <key>Weekday</key>
-            <integer>1</integer>
-            <key>Hour</key>
-            <integer>8</integer>
-            <key>Minute</key>
-            <integer>30</integer>
-        </dict>
-        <dict>
-            <key>Weekday</key>
             <integer>2</integer>
-            <key>Hour</key>
-            <integer>8</integer>
-            <key>Minute</key>
-            <integer>30</integer>
-        </dict>
-        <dict>
-            <key>Weekday</key>
-            <integer>3</integer>
             <key>Hour</key>
             <integer>8</integer>
             <key>Minute</key>
@@ -60,14 +44,6 @@
             <key>Minute</key>
             <integer>30</integer>
         </dict>
-        <dict>
-            <key>Weekday</key>
-            <integer>5</integer>
-            <key>Hour</key>
-            <integer>8</integer>
-            <key>Minute</key>
-            <integer>30</integer>
-        </dict>
     </array>
 
     <key>StandardOutPath</key>
@@ -75,7 +51,7 @@
     <key>StandardErrorPath</key>
     <string>/Users/hohyun/Documents/소식지자동화/daily-newsletter/logs/launchd_stderr.log</string>
 
-    <!-- 재부팅 후 자동 로드되되, 예약 시각(평일 08:30)에만 실행 -->
+    <!-- 재부팅 후 자동 로드되되, 예약 시각(화·목 08:30)에만 실행 -->
     <key>RunAtLoad</key>
     <false/>
 </dict>
