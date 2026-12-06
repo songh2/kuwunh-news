@@ -146,7 +146,7 @@ def cmd_run_sample(cfg: AppConfig, db: Database, snapshot_path: Path) -> dict[st
         editor_id=primary_editor,
         item_order=1,
         operation="edit_title",
-        new_value="[핵심] 2027년도 교육부 예산 119조 2,288억 원 — 고등교육·국립대 인건비·재정 확인 필요",
+        new_value="거점국립대 지원 대상 3개교 선정 — 부산·전남·충남대(대학당 약 700억 원)",
     )
     # 대리 편집자(100002)가 이어서 2판의 확인사항을 보완해 3판 생성
     deputy_editor = sorted(cfg.deputy_editor_ids)[0] if cfg.deputy_editor_ids else primary_editor
@@ -158,7 +158,7 @@ def cmd_run_sample(cfg: AppConfig, db: Database, snapshot_path: Path) -> dict[st
         editor_id=deputy_editor,
         item_order=1,
         operation="edit_check",
-        new_value="각 지부는 대학본부 기획처·재무과를 통해 2027년 국립대학 육성사업 및 인건비 배정 계획을 사전 점검할 수 있습니다.",
+        new_value="부산대·전남대·충남대 지부는 대학 사업계획서와 세부 예산에서 인력 충원·인건비 반영 여부를 확인할 수 있습니다. 이 발표만으로 직원 임금 인상 여부를 판단하기는 어렵습니다.",
     )
 
     diffs = diff_revisions(db, issue_id, 1, 3)
