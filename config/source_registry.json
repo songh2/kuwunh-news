@@ -6,6 +6,101 @@
   ],
   "sources": [
     {
+      "source_id": "unn_rss",
+      "organization": "한국대학신문",
+      "name": "한국대학신문 전체기사 RSS",
+      "url": "https://news.unn.net/rss/allArticle.xml",
+      "collector_type": "rss_feed",
+      "terms_basis": "한국대학신문 공개 RSS 피드(제목·리드문·원문 링크 유입, 전문 복제 금지).",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 180,
+      "enabled": true,
+      "notes": "대학 전문지 핵심 출처. 원문 링크와 출처를 반드시 명시한다."
+    },
+    {
+      "source_id": "kyosu_rss",
+      "organization": "교수신문",
+      "name": "교수신문 전체기사 RSS",
+      "url": "https://www.kyosu.net/rss/allArticle.xml",
+      "collector_type": "rss_feed",
+      "terms_basis": "교수신문 공개 RSS 피드(제목·리드문·원문 링크 유입, 전문 복제 금지).",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 180,
+      "enabled": true,
+      "notes": "대학·교수사회·국립대 정책 전문지."
+    },
+    {
+      "source_id": "labortoday_rss",
+      "organization": "매일노동뉴스",
+      "name": "매일노동뉴스 전체기사 RSS",
+      "url": "https://www.labortoday.co.kr/rss/allArticle.xml",
+      "collector_type": "rss_feed",
+      "terms_basis": "매일노동뉴스 공개 RSS 피드(제목·리드문·원문 링크 유입, 전문 복제 금지).",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 180,
+      "enabled": true,
+      "notes": "공공부문 공무직·비정규직·대학노조 교섭 핵심 출처."
+    },
+    {
+      "source_id": "google_news_union_rss",
+      "organization": "전국·지역 언론(구글 뉴스 RSS)",
+      "name": "전국·지역 언론 — 대학노조·국립대 노동현안",
+      "url": "gnews:전국대학노동조합 OR 대학회계직 OR 국립대 공무직 OR 국립대 교수노조",
+      "collector_type": "google_news_rss",
+      "terms_basis": "구글 뉴스 공개 RSS(메타데이터·언론사명·원문 링크 유입).",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 90,
+      "enabled": true,
+      "notes": "전국 종합지 및 지역 일간지의 노조·교직원 보도 통합 수집."
+    },
+    {
+      "source_id": "google_news_univ_policy_rss",
+      "organization": "전국·지역 언론(구글 뉴스 RSS)",
+      "name": "전국·지역 언론 — 거점국립대·재정·통폐합·교육위",
+      "url": "gnews:거점국립대 OR 국립대 통합 OR 국립대학 예산 OR 국회 교육위원회",
+      "collector_type": "google_news_rss",
+      "terms_basis": "구글 뉴스 공개 RSS(메타데이터·언론사명·원문 링크 유입).",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 90,
+      "enabled": true,
+      "notes": "부산일보·강원일보·한라일보·매일신문 등 지역 일간지 및 중앙지 보도 포착."
+    },
+    {
       "source_id": "moe_press",
       "organization": "교육부",
       "name": "교육부 보도자료",

@@ -42,6 +42,9 @@ PRESERVED_QUERY_KEYS = {
     "nttId",
     "bbsId",
     "articleNo",
+    "idxno",
+    "aid",
+    "art_id",
 }
 
 
@@ -228,6 +231,104 @@ def parse_moe_board_html(source_row: dict[str, Any], html_text: str, limit: int 
     return items
 
 
+
+def _strip_html(raw: str) -> str:
+    cleaned = re.sub(r"<[^>]+>", " ", raw or "")
+    return re.sub(r"\s+", " ", html_lib.unescape(cleaned)).strip()
+
+
+def _parse_rss_date(raw: str) -> str:
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    m = re.search(r"(20\d{2})-(\d{2})-(\d{2})", val)
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    try:
+        from email.utils import parsedate_to_datetime
+        dt = parsedate_to_datetime(val)
+        return dt.strftime("%Y-%m-%d")
+    except Exception:
+        return val[:10]
+
+
+def resolve_rss_endpoint(source_row: dict[str, Any]) -> str:
+    raw_url = (source_row.get("url") or "").strip()
+    if raw_url.startswith("gnews:"):
+        q = raw_url[len("gnews:"):].strip()
+        params = urllib.parse.urlencode({"q": q, "hl": "ko", "gl": "KR", "ceid": "KR:ko"})
+        return f"https://news.google.com/rss/search?{params}"
+    if raw_url and not raw_url.startswith("http"):
+        return f"https://{raw_url}"
+    return raw_url
+
+
+def parse_rss_xml(source_row: dict[str, Any], xml_text: str, limit: int = 20) -> list[CollectedItem]:
+    """RSS 2.0 및 Atom 피드에서 언론사 기사 메타데이터(제목·리드문·링크·대표이미지)를 추출한다."""
+    root = ET.fromstring(xml_text)
+    items: list[CollectedItem] = []
+    org = source_row.get("organization") or "언론 보도"
+
+    nodes = root.findall(".//item")
+    is_atom = False
+    if not nodes:
+        nodes = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+        is_atom = True
+
+    for node in nodes:
+        if is_atom:
+            ns = "{http://www.w3.org/2005/Atom}"
+            title = _strip_html(node.findtext(f"{ns}title") or "")
+            link_el = node.find(f"{ns}link")
+            link = (link_el.attrib.get("href") if link_el is not None else "") or ""
+            desc = _strip_html(node.findtext(f"{ns}summary") or node.findtext(f"{ns}content") or "")
+            pub = _parse_rss_date(node.findtext(f"{ns}updated") or node.findtext(f"{ns}published") or "")
+            press_name = org
+            img_url = ""
+        else:
+            title = _strip_html(node.findtext("title") or "")
+            link = (node.findtext("link") or "").strip()
+            desc = _strip_html(node.findtext("description") or "")
+            pub = _parse_rss_date(node.findtext("pubDate") or "")
+            src_el = node.find("source")
+            press_name = _strip_html(src_el.text) if (src_el is not None and src_el.text) else org
+            # 구글 뉴스 RSS 제목 끝의 " - 언론사명" 정리
+            if source_row.get("collector_type") == "google_news_rss" and f" - {press_name}" in title:
+                title = title.rsplit(f" - {press_name}", 1)[0].strip()
+            img_url = ""
+            enc = node.find("enclosure")
+            if enc is not None and (enc.attrib.get("type") or "").startswith("image"):
+                img_url = enc.attrib.get("url", "")
+            if not img_url:
+                for child in node:
+                    if child.tag.endswith("content") or child.tag.endswith("thumbnail"):
+                        cand = child.attrib.get("url", "")
+                        if cand:
+                            img_url = cand
+                            break
+
+        if not title or not link:
+            continue
+        items.append(
+            CollectedItem(
+                source_id=source_row["source_id"],
+                raw_url=link,
+                external_id=hashlib.sha1(link.encode("utf-8")).hexdigest()[:16],
+                title=title,
+                excerpt=desc[:320],
+                published_at=pub,
+                modified_at=pub,
+                license_note=f"{press_name} RSS 메타데이터·원문 링크 유입",
+                speaker_label=f"{press_name} 보도",
+                image_url=img_url,
+                image_credit=f"원문 대표 이미지 · {press_name}" if img_url else "",
+            )
+        )
+        if len(items) >= limit:
+            break
+    return items
+
+
 def parse_assembly_bill_xml(source_row: dict[str, Any], xml_text: str) -> list[CollectedItem]:
     """국회사무처 의안정보 API XML 응답을 파싱한다."""
     root = ET.fromstring(xml_text)
@@ -383,6 +484,9 @@ def ingest_snapshot_file(db: Database, snapshot_path: Path) -> dict[str, Any]:
 
     for entry in items_raw:
         entry_url = entry.get("url")
+        if not entry_url and entry.get("url_host") and entry.get("url_path"):
+            scheme = entry.get("url_scheme", "https")
+            entry_url = f"{scheme}://{entry['url_host']}{entry['url_path']}"
         if not entry_url and moe_tpl and entry.get("board_id") and entry.get("board_seq"):
             entry_url = moe_tpl.format(
                 board_id=entry["board_id"],
@@ -503,7 +607,7 @@ def run_live_collection(
     finally:
         conn.close()
 
-    runnable = [r for r in rows if r["collector_type"] in {"moe_board", "assembly_bill_api"}]
+    runnable = [r for r in rows if r["collector_type"] in {"moe_board", "assembly_bill_api", "rss_feed", "google_news_rss"}]
     succeeded = 0
     failed = 0
     new_docs = 0
@@ -516,6 +620,10 @@ def run_live_collection(
             if src["collector_type"] == "moe_board":
                 body = http_get(src["url"], 12)
                 collected = parse_moe_board_html(src, body, limit=limit_per_source)
+            elif src["collector_type"] in {"rss_feed", "google_news_rss"}:
+                endpoint = resolve_rss_endpoint(src)
+                body = http_get(endpoint, 12)
+                collected = parse_rss_xml(src, body, limit=limit_per_source)
             elif src["collector_type"] == "assembly_bill_api":
                 if not cfg.assembly_bill_api_key:
                     raise RuntimeError("ASSEMBLY_BILL_API_KEY가 설정되지 않았습니다.")

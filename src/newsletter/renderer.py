@@ -87,11 +87,28 @@ def _match_stock_image(item: dict[str, Any], stock_data: dict[str, Any], used_ke
 def _extract_domain_label(url: str, fallback: str = "공식 출처") -> tuple[str, str]:
     if not url or url == "manual":
         return "본", fallback
-    host = (urlparse(url).netloc or "").replace("www.", "")
-    if "moe.go.kr" in host:
-        return "교", "교육부 · moe.go.kr"
-    if "assembly.go.kr" in host or "data.go.kr" in host:
-        return "국", f"국회사무처 · {host}"
+    host = (urlparse(url).netloc or "").replace("www.", "").replace("m.", "")
+    press_map = [
+        ("news.unn.net", "대", "한국대학신문"),
+        ("labortoday.co.kr", "노", "매일노동뉴스"),
+        ("kyosu.net", "교", "교수신문"),
+        ("ihalla.com", "한", "한라일보"),
+        ("imaeil.com", "매", "매일신문"),
+        ("busan.com", "부", "부산일보"),
+        ("kwnews.co.kr", "강", "강원일보"),
+        ("hani.co.kr", "한", "한겨레"),
+        ("khan.co.kr", "경", "경향신문"),
+        ("yna.co.kr", "연", "연합뉴스"),
+        ("moe.go.kr", "교", "교육부"),
+        ("assembly.go.kr", "국", "국회사무처"),
+        ("data.go.kr", "국", "국회사무처"),
+    ]
+    for domain, badge, name in press_map:
+        if domain in host:
+            return badge, f"{name} · {host}"
+    clean_fallback = (fallback or "").replace(" 보도", "").replace(" 발표", "").strip()
+    if clean_fallback:
+        return clean_fallback[0], f"{clean_fallback} · {host}"
     initial = host[0].upper() if host else "원"
     return initial, host or fallback
 
