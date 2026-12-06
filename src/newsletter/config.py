@@ -83,8 +83,8 @@ class AppConfig:
     assembly_bill_api_key: str = ""
     llm_provider: str = "none"
     llm_api_key: str = ""
-    llm_light_model: str = "gemini-2.5-flash-lite"
-    llm_high_model: str = "gemini-2.5-pro"
+    llm_light_model: str = "gemini-4-hydrogen"
+    llm_high_model: str = "gemini-4-neon"
     daily_budget_krw: float = 1500.0
     web_base_url: str = ""
     web_public_mode: bool = False
@@ -140,8 +140,8 @@ class AppConfig:
             assembly_bill_api_key=os.environ.get("ASSEMBLY_BILL_API_KEY", ""),
             llm_provider=os.environ.get("NEWSLETTER_LLM_PROVIDER", "none"),
             llm_api_key=os.environ.get("NEWSLETTER_LLM_API_KEY", ""),
-            llm_light_model=os.environ.get("NEWSLETTER_LLM_LIGHT_MODEL", "gemini-2.5-flash-lite"),
-            llm_high_model=os.environ.get("NEWSLETTER_LLM_HIGH_MODEL", "gemini-2.5-pro"),
+            llm_light_model=os.environ.get("NEWSLETTER_LLM_LIGHT_MODEL", "gemini-4-hydrogen"),
+            llm_high_model=os.environ.get("NEWSLETTER_LLM_HIGH_MODEL", "gemini-4-neon"),
             daily_budget_krw=float(os.environ.get("NEWSLETTER_DAILY_BUDGET_KRW", "1500")),
             web_base_url=os.environ.get("NEWSLETTER_WEB_BASE_URL", ""),
             web_public_mode=_parse_bool(os.environ.get("NEWSLETTER_WEB_PUBLIC_MODE", "false"), default=False),

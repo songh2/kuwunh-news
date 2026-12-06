@@ -394,5 +394,75 @@ class AcceptanceTestSuite(unittest.TestCase):
         self.assertIn("boardSeq=107179", kakao_out)
 
 
+    # 8. Gemini API(generateContent) 연동: Light/High 라우팅, 비용 집계, 캐시, 장애 시 안전 폴백
+    def test_08_gemini_api_routing_cost_cache_and_fallback(self) -> None:
+        self.cfg.llm_provider = "gemini"
+        self.cfg.llm_api_key = "test-api-key"
+        self.cfg.llm_light_model = "gemini-4-hydrogen"
+        self.cfg.llm_high_model = "gemini-4-neon"
+
+        store_collected_item(
+            self.db,
+            CollectedItem(
+                source_id="moe_press",
+                raw_url="https://official.test/board/view?boardID=294&boardSeq=88001",
+                title="거점국립대 혁신사업 예산 700억 원 배정",
+                excerpt="교육부는 부산대학교 등 거점국립대 지원 규모가 대학당 약 700억 원이라고 발표했다.",
+                speaker_label="교육부 발표",
+            ),
+        )
+        process_unclustered_documents(self.db, self.cfg)
+        conn = self.db.connect()
+        ev = dict(conn.execute("SELECT * FROM events LIMIT 1").fetchone())
+        doc = dict(conn.execute("SELECT * FROM raw_documents WHERE doc_id = ?", (ev["representative_doc_id"],)).fetchone())
+        src = dict(conn.execute("SELECT * FROM sources WHERE source_id = 'moe_press'").fetchone())
+        conn.close()
+
+        called_models: list[str] = []
+
+        def fake_gemini(_api_key, model_name, _prompt, _timeout):
+            called_models.append(model_name)
+            return {
+                "parsed": {
+                    "headline": "거점국립대 혁신사업 대학당 약 700억 원 배정",
+                    "confirmed_facts": "교육부는 부산대학교 등 거점국립대 지원 규모를 대학당 약 700억 원으로 발표했다.",
+                    "branch_check_note": "해당 지부는 세부 사업계획서 내 인건비 반영 여부를 확인할 수 있습니다.",
+                    "category_tag": "대학재정",
+                    "target_label": "부산대학교",
+                },
+                "input_tokens": 500,
+                "output_tokens": 120,
+            }
+
+        card1, mode1 = summarize_event_with_policy(
+            self.db, self.cfg, ev, doc, src, [], "2026-12-06", llm_caller=fake_gemini
+        )
+        self.assertEqual(mode1, "gemini_live")
+        # 700억 원(고위험 수치) 포함이므로 High 모델(gemini-4-neon)로 라우팅
+        self.assertEqual(called_models[-1], "gemini-4-neon")
+        self.assertIn("700억 원", card1["confirmed_facts"])
+        self.assertGreater(self.db.get_daily_spent_krw("2026-12-06"), 0.0)
+
+        # 동일 문서 재호출 시 캐시 적중(API 재호출 0회)
+        _, mode2 = summarize_event_with_policy(
+            self.db, self.cfg, ev, doc, src, [], "2026-12-06", llm_caller=fake_gemini
+        )
+        self.assertEqual(mode2, "cache_hit")
+        self.assertEqual(len(called_models), 1)
+
+        # API 오류 시 규칙 기반 안전 요약으로 자동 폴백
+        doc_other = dict(doc)
+        doc_other["body_hash"] = "different-hash-for-error-test"
+
+        def failing_gemini(_api_key, _model_name, _prompt, _timeout):
+            raise ConnectionError("API unreachable")
+
+        card_err, mode_err = summarize_event_with_policy(
+            self.db, self.cfg, ev, doc_other, src, [], "2026-12-06", llm_caller=failing_gemini
+        )
+        self.assertEqual(mode_err, "fallback_llm_error")
+        self.assertTrue(any("규칙 요약 자동 전환" in f for f in card_err["verification_flags"]))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
