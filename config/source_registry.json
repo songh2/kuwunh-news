@@ -63,6 +63,25 @@
       "notes": "공공부문 공무직·비정규직·대학노조 교섭 핵심 출처."
     },
     {
+      "source_id": "google_news_public_labor_rss",
+      "organization": "전국·지역 언론(구글 뉴스 RSS)",
+      "name": "전국·지역 언론 — 공무직위원회·공무직·무기계약직·비정규직",
+      "url": "gnews:공무직위원회 OR (공무직 (처우개선 OR 임금 OR 수당 OR 교섭)) OR (무기계약직 (처우개선 OR 임금 OR 대학)) OR (공공부문 비정규직 (처우개선 OR 임금 OR 예산))",
+      "collector_type": "google_news_rss",
+      "terms_basis": "구글 뉴스 공개 RSS(메타데이터·언론사명·원문 링크 유입).",
+      "terms_verified_at": "2026-12-06",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 90,
+      "enabled": true,
+      "notes": "공무직위원회 및 공공부문 공무직·무기계약직·비정규직 처우개선·임금·예산 보도 수집."
+    },
+    {
       "source_id": "google_news_union_rss",
       "organization": "전국·지역 언론(구글 뉴스 RSS)",
       "name": "전국·지역 언론 — 대학노조·국립대 노동현안",
