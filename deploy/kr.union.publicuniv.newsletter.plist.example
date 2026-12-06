@@ -11,7 +11,7 @@
         <string>/opt/homebrew/bin/python3.12</string>
         <string>-m</string>
         <string>newsletter.cli</string>
-        <string>collect</string>
+        <string>daily-run</string>
     </array>
 
     <key>WorkingDirectory</key>
@@ -25,11 +25,11 @@
         <string>Asia/Seoul</string>
     </dict>
 
-    <!-- 매일 오전 07:30 KST 초안 수집 실행 (단일 스케줄러, NAS/n8n 이중 예약 금지) -->
+    <!-- 매일 오전 08:30 KST 자동 큐레이션 실행 (단일 스케줄러, NAS/n8n 이중 예약 금지) -->
     <key>StartCalendarInterval</key>
     <dict>
         <key>Hour</key>
-        <integer>7</integer>
+        <integer>8</integer>
         <key>Minute</key>
         <integer>30</integer>
     </dict>
@@ -39,7 +39,7 @@
     <key>StandardErrorPath</key>
     <string>/Users/hohyun/Documents/소식지자동화/daily-newsletter/logs/launchd_stderr.log</string>
 
-    <!-- 재부팅 후 자동 로드되되, 미승인 호를 무인 발행하지 않도록 collect/초안만 실행 -->
+    <!-- 재부팅 후 자동 로드되되, 예약 시각(08:30)에만 실행 -->
     <key>RunAtLoad</key>
     <false/>
 </dict>

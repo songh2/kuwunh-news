@@ -51,29 +51,47 @@ def default_telegram_send(
         }
 
     endpoint = f"https://api.telegram.org/bot{cfg.tg_bot_token}/sendMessage"
-    payload = json.dumps(
-        {
-            "chat_id": destination,
-            "text": text[:4096],
-            "disable_web_page_preview": True,
-        }
-    ).encode("utf-8")
-    req = urllib.request.Request(
-        endpoint,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    # 텔레그램 4096자 제한 대응: 줄 단위로 안전하게 분할 전송
+    chunks: list[str] = []
+    buf = ""
+    for line in (text or "").splitlines(keepends=True):
+        if len(buf) + len(line) > 3900 and buf:
+            chunks.append(buf.strip())
+            buf = line
+        else:
+            buf += line
+    if buf.strip():
+        chunks.append(buf.strip())
+    if not chunks:
+        chunks = ["(내용 없음)"]
+
+    last_msg_id = ""
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            if not data.get("ok"):
-                raise DeliveryTransportError(f"Telegram API 오류: {data}")
-            return {
-                "ok": True,
-                "dry_run": False,
-                "message_id": str(data["result"]["message_id"]),
-            }
+        for chunk in chunks:
+            payload = json.dumps(
+                {
+                    "chat_id": destination,
+                    "text": chunk,
+                    "disable_web_page_preview": False,
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                endpoint,
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                if not data.get("ok"):
+                    raise DeliveryTransportError(f"Telegram API 오류: {data}")
+                last_msg_id = str(data["result"]["message_id"])
+        return {
+            "ok": True,
+            "dry_run": False,
+            "message_id": last_msg_id,
+            "chunks_sent": len(chunks),
+        }
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         if exc.code == 429:

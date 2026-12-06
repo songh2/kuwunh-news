@@ -201,6 +201,71 @@ def cmd_run_sample(cfg: AppConfig, db: Database, snapshot_path: Path) -> dict[st
     }
 
 
+
+def cmd_daily_run(
+    cfg: AppConfig,
+    db: Database,
+    *,
+    auto_publish: bool = False,
+    fallback_snapshot: Path | None = None,
+) -> dict[str, Any]:
+    """매일 오전 08:30 KST 실행용 일괄 파이프라인.
+
+    1) 활성화된 언론사 RSS + 교육부 공식 자료 수집
+    2) 중복 제거·후속 분리·노동현안 스코어링
+    3) 오늘 호수(DAILY-YYYYMMDD) 초안 및 모바일 HTML·텔레그램·카카오 전달문 생성
+    4) auto_publish=True일 때 지정 채널로 원자적 승인·발송 (기본 False: 관리자 검수 대기)
+    """
+    db.init_schema()
+    db.sync_sources_from_registry(cfg.source_registry_path)
+
+    collect_res = run_live_collection(db, cfg)
+    used_fallback = False
+    if collect_res["new_documents"] == 0 and fallback_snapshot and fallback_snapshot.exists():
+        # 테스트/네트워크 미연결 환경에서 지정 시 스냅샷 보조 적재
+        ingest_snapshot_file(db, fallback_snapshot)
+        used_fallback = True
+
+    cluster_res = process_unclustered_documents(db, cfg)
+    issue_date = now_kst().strftime("%Y-%m-%d")
+    issue_number = f"DAILY-{now_kst().strftime('%Y%m%d')}"
+    draft_res = build_issue_draft(db, cfg, issue_date, issue_number)
+    issue_id = draft_res["issue_id"]
+    rev_no = draft_res["revision_no"]
+    outputs = export_revision_outputs(db, cfg, issue_id, rev_no)
+
+    result: dict[str, Any] = {
+        "issue_date": issue_date,
+        "issue_number": issue_number,
+        "revision_no": rev_no,
+        "collection": collect_res,
+        "used_fallback_snapshot": used_fallback,
+        "accepted_count": len(cluster_res["accepted"]),
+        "dropped_count": len(cluster_res["dropped"]),
+        "item_count": draft_res["item_count"],
+        "outputs": {k: str(v) for k, v in outputs.items()},
+        "publish_mode": "auto_publish" if (auto_publish or cfg.auto_publish) else "awaiting_editor_approval",
+        "tg_dry_run": cfg.tg_dry_run,
+    }
+
+    if (auto_publish or cfg.auto_publish) and draft_res["item_count"] > 0:
+        editor_id = sorted(cfg.primary_editor_ids)[0]
+        dest_channel = sorted(cfg.tg_allowed_channel_ids)[0]
+        approval = approve_and_reserve_deliveries(
+            db,
+            cfg,
+            issue_id=issue_id,
+            expected_revision_no=rev_no,
+            editor_id=editor_id,
+            telegram_destination=dest_channel,
+        )
+        dispatch = dispatch_reserved_deliveries(db, cfg, issue_id, rev_no)
+        result["approval"] = approval
+        result["dispatch"] = dispatch
+
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="newsletter", description="국공립대본부 지부장 소식지 자동화 CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -223,6 +288,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="출처 상태·발송 집계·비용 요약 출력")
     sub.add_parser("backup-verify", help="SQLite 백업 및 임시 복원·재생성 검증")
+
+    p_daily = sub.add_parser("daily-run", help="매일 08:30 KST 정기 수집·큐레이션·초안(옵션 시 자동 발송)")
+    p_daily.add_argument("--auto-publish", action="store_true", help="승인 후 지정 텔레그램 채널에 즉시 발송")
+    p_daily.add_argument("--fallback-snapshot", default="", help="신규 수집 0건 시 사용할 보조 스냅샷 경로(시험용)")
 
     p_sample = sub.add_parser("run-sample", help="실제 공식 자료 기반 비공개 견본·수정·시험발송 일괄 실행")
     p_sample.add_argument(
@@ -278,6 +347,14 @@ def main(argv: list[str] | None = None) -> int:
         bk = backup_sqlite_db(cfg.db_path, cfg.backup_dir)
         ver = verify_backup_restore_and_rebuild(bk, cfg)
         print(json.dumps(ver, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "daily-run":
+        fb = Path(args.fallback_snapshot) if args.fallback_snapshot else None
+        if fb and not fb.is_absolute():
+            fb = (cfg.base_dir / fb).resolve()
+        res = cmd_daily_run(cfg, db, auto_publish=args.auto_publish, fallback_snapshot=fb)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "run-sample":

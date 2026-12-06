@@ -72,13 +72,14 @@ class AppConfig:
     taxonomy_path: Path = field(default_factory=lambda: Path("config/taxonomy.json"))
     org_name: str = "전국대학노동조합 국공립대본부"
     target_audience: str = "국공립대본부 소속 지부장(비공개)"
-    publish_time_kst: str = "08:00"
+    publish_time_kst: str = "08:30"
     overlap_minutes: int = 60
     primary_editor_ids: set[int] = field(default_factory=lambda: {100001})
     deputy_editor_ids: set[int] = field(default_factory=lambda: {100002})
     tg_bot_token: str = ""
     tg_allowed_channel_ids: set[str] = field(default_factory=lambda: {"-1000000000001"})
     tg_dry_run: bool = True
+    auto_publish: bool = False
     assembly_bill_api_key: str = ""
     llm_provider: str = "none"
     llm_api_key: str = ""
@@ -126,7 +127,7 @@ class AppConfig:
             taxonomy_path=(root / "config/taxonomy.json").resolve(),
             org_name=os.environ.get("NEWSLETTER_ORG_NAME", "전국대학노동조합 국공립대본부"),
             target_audience=os.environ.get("NEWSLETTER_TARGET_AUDIENCE", "국공립대본부 소속 지부장(비공개)"),
-            publish_time_kst=os.environ.get("NEWSLETTER_PUBLISH_TIME_KST", "08:00"),
+            publish_time_kst=os.environ.get("NEWSLETTER_PUBLISH_TIME_KST", "08:30"),
             overlap_minutes=int(os.environ.get("NEWSLETTER_OVERLAP_MINUTES", "60")),
             primary_editor_ids=_parse_int_set(os.environ.get("NEWSLETTER_PRIMARY_EDITOR_IDS", "100001")),
             deputy_editor_ids=_parse_int_set(os.environ.get("NEWSLETTER_DEPUTY_EDITOR_IDS", "100002")),
@@ -135,6 +136,7 @@ class AppConfig:
                 os.environ.get("NEWSLETTER_TG_ALLOWED_CHANNEL_IDS", "-1000000000001")
             ),
             tg_dry_run=_parse_bool(os.environ.get("NEWSLETTER_TG_DRY_RUN", "true"), default=True),
+            auto_publish=_parse_bool(os.environ.get("NEWSLETTER_AUTO_PUBLISH", "false"), default=False),
             assembly_bill_api_key=os.environ.get("ASSEMBLY_BILL_API_KEY", ""),
             llm_provider=os.environ.get("NEWSLETTER_LLM_PROVIDER", "none"),
             llm_api_key=os.environ.get("NEWSLETTER_LLM_API_KEY", ""),
