@@ -384,8 +384,9 @@ def build_issue_draft(
             params.append(until_date)
 
         where_sql = " AND ".join(where_clauses)
-        params.append(max_items)
-        events = [
+        pool_limit = max(max_items * 6, 40)
+        params.append(pool_limit)
+        candidate_events = [
             dict(r)
             for r in conn.execute(
                 f"""
@@ -397,7 +398,6 @@ def build_issue_draft(
                 JOIN raw_documents d ON d.doc_id = e.representative_doc_id
                 WHERE {where_sql}
                 ORDER BY
-                    COALESCE(NULLIF(d.published_at, ''), substr(d.collected_at, 1, 10)) DESC,
                     CASE e.section_code
                         WHEN 'action_today' THEN 1
                         WHEN 'national_policy' THEN 2
@@ -406,12 +406,29 @@ def build_issue_draft(
                         ELSE 5
                     END,
                     e.priority_score DESC,
+                    COALESCE(NULLIF(d.published_at, ''), substr(d.collected_at, 1, 10)) DESC,
                     e.event_id DESC
                 LIMIT ?
                 """,
                 tuple(params),
             ).fetchall()
         ]
+        # 단일 출처가 전체 호를 독점하지 않도록 출처당 최대 2건 우선 배정 후 부족분 보충
+        max_per_source = 2
+        events: list[dict[str, Any]] = []
+        overflow: list[dict[str, Any]] = []
+        source_counts: dict[str, int] = {}
+        for ev in candidate_events:
+            sid = ev.get("source_id") or ""
+            if source_counts.get(sid, 0) < max_per_source:
+                events.append(ev)
+                source_counts[sid] = source_counts.get(sid, 0) + 1
+                if len(events) >= max_items:
+                    break
+            else:
+                overflow.append(ev)
+        if len(events) < max_items and overflow:
+            events.extend(overflow[: max_items - len(events)])
         sources_map = {
             r["source_id"]: dict(r)
             for r in conn.execute("SELECT * FROM sources").fetchall()
