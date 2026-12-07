@@ -297,7 +297,11 @@ def dispatch_reserved_deliveries(
             while attempts <= max_retries:
                 attempts += 1
                 try:
-                    resp = telegram_sender(cfg, row["destination"], tg_text)
+                    if telegram_sender is default_telegram_send and not cfg.tg_dry_run and cfg.tg_bot_token:
+                        cards_res = send_telegram_photo_cards(cfg, bundle, row["destination"])
+                        resp = {"ok": True, "message_id": cards_res.get("header_message_id", "")}
+                    else:
+                        resp = telegram_sender(cfg, row["destination"], tg_text)
                     final_status = "sent"
                     msg_id = str(resp.get("message_id", ""))
                     last_err = None
@@ -625,6 +629,11 @@ def send_latest_preview_to_telegram(
         raise DeliveryTransportError("NEWSLETTER_TG_BOT_TOKEN이 설정되지 않았습니다.")
 
     target_chat = (chat_id or "").strip()
+    if not target_chat:
+        # .env에 설정된 공식 텔레그램 채널(@kuwunh_news 등)이 있으면 최우선 사용
+        channels = [c for c in sorted(cfg.tg_allowed_channel_ids) if c and not c.lower().endswith("_bot")]
+        if channels:
+            target_chat = channels[0]
     if not target_chat:
         upd_url = f"https://api.telegram.org/bot{cfg.tg_bot_token}/getUpdates"
         with urllib.request.urlopen(upd_url, timeout=15) as resp:
