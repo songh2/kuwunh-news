@@ -499,3 +499,84 @@ def create_correction_revision(
         "reason": reason,
         "affected_channels": channels,
     }
+
+
+def send_latest_preview_to_telegram(
+    db: Database,
+    cfg: AppConfig,
+    chat_id: str | None = None,
+) -> dict[str, Any]:
+    """최신 호·판본의 텔레그램 브리핑 본문과 HTML 소식지 파일을 봇 1:1 대화방(또는 지정 chat_id)으로 즉시 발송한다."""
+    import dataclasses
+    import uuid
+
+    if not cfg.tg_bot_token:
+        raise DeliveryTransportError("NEWSLETTER_TG_BOT_TOKEN이 설정되지 않았습니다.")
+
+    target_chat = (chat_id or "").strip()
+    if not target_chat:
+        upd_url = f"https://api.telegram.org/bot{cfg.tg_bot_token}/getUpdates"
+        with urllib.request.urlopen(upd_url, timeout=15) as resp:
+            upd = json.loads(resp.read().decode("utf-8"))
+        for u in reversed(upd.get("result", [])):
+            msg = u.get("message") or u.get("edited_message") or u.get("channel_post")
+            if msg and "chat" in msg:
+                target_chat = str(msg["chat"]["id"])
+                break
+        if not target_chat:
+            raise DeliveryTransportError("텔레그램 봇과 대화를 시작한 사용자/채널 chat_id를 찾지 못했습니다.")
+
+    conn = db.connect()
+    try:
+        issue = conn.execute("SELECT * FROM issues ORDER BY issue_id DESC LIMIT 1").fetchone()
+        if not issue:
+            raise ValueError("발송할 생성된 소식지 호가 없습니다.")
+        issue_id = int(issue["issue_id"])
+        rev_no = int(issue["current_revision_no"])
+        issue_number = str(issue["issue_number"])
+    finally:
+        conn.close()
+
+    bundle = load_revision_bundle(db, issue_id, rev_no)
+    paths = export_revision_outputs(db, cfg, issue_id, rev_no)
+    tg_text = render_telegram_message(bundle, cfg, is_draft=False)
+
+    live_cfg = dataclasses.replace(cfg, tg_dry_run=False)
+    text_res = default_telegram_send(live_cfg, target_chat, tg_text)
+
+    # 포토 피드 웹 소식지(HTML) 파일도 함께 첨부 발송
+    boundary = "----NewsletterBoundary" + uuid.uuid4().hex
+    html_bytes = paths["html"].read_bytes()
+    doc_filename = f"국공립대본부_노동이슈_{issue_number}.html"
+    parts = [
+        f'--{boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{target_chat}\r\n'.encode("utf-8"),
+        (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="caption"\r\n\r\n'
+            f"국공립대본부 노동 이슈 ({issue_number} 제{rev_no}판) · 포토 피드 웹 소식지(HTML)\r\n"
+        ).encode("utf-8"),
+        (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="document"; '
+            f'filename="{doc_filename}"\r\nContent-Type: text/html\r\n\r\n'
+        ).encode("utf-8")
+        + html_bytes
+        + f"\r\n--{boundary}--\r\n".encode("utf-8"),
+    ]
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{cfg.tg_bot_token}/sendDocument",
+        data=b"".join(parts),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        doc_res = json.loads(resp.read().decode("utf-8"))
+
+    return {
+        "ok": True,
+        "issue_number": issue_number,
+        "revision_no": rev_no,
+        "chat_id": target_chat,
+        "text_chunks_sent": text_res.get("chunks_sent", 1),
+        "text_message_id": text_res.get("message_id"),
+        "document_sent": bool(doc_res.get("ok")),
+        "document_message_id": str((doc_res.get("result") or {}).get("message_id", "")),
+    }

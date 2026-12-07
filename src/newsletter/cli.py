@@ -18,6 +18,7 @@ from .dispatcher import (
     confirm_kakao_manual_delivery,
     create_correction_revision,
     dispatch_reserved_deliveries,
+    send_latest_preview_to_telegram,
 )
 from .renderer import export_revision_outputs, load_revision_bundle
 from .review_bot import apply_item_edit, diff_revisions
@@ -324,6 +325,9 @@ def main(argv: list[str] | None = None) -> int:
     p_daily.add_argument("--since", default="", help="수집 기사 발행일 하한 (YYYY-MM-DD, 미지정 시 직전 발행일 이후)")
     p_daily.add_argument("--until", default="", help="수집 기사 발행일 상한 (YYYY-MM-DD, 미지정 시 오늘)")
 
+    p_preview = sub.add_parser("push-preview", help="최신 소식지 본문 및 HTML 파일을 텔레그램 봇으로 즉시 발송")
+    p_preview.add_argument("--chat-id", default="", help="대상 chat_id (미지정 시 최근 /start 사용자 자동 감지)")
+
     p_sample = sub.add_parser("run-sample", help="실제 공식 자료 기반 비공개 견본·수정·시험발송 일괄 실행")
     p_sample.add_argument(
         "--snapshot",
@@ -385,6 +389,11 @@ def main(argv: list[str] | None = None) -> int:
         if fb and not fb.is_absolute():
             fb = (cfg.base_dir / fb).resolve()
         res = cmd_daily_run(cfg, db, auto_publish=args.auto_publish, fallback_snapshot=fb, since_date=args.since or None, until_date=args.until or None)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "push-preview":
+        res = send_latest_preview_to_telegram(db, cfg, chat_id=args.chat_id or None)
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
 
