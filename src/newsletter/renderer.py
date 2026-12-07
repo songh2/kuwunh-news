@@ -37,10 +37,24 @@ def _load_stock_pool(cfg: AppConfig) -> dict[str, Any]:
     return json.loads(pool_path.read_text(encoding="utf-8"))
 
 
+BAD_DIRECT_IMAGE_PATTERNS = (
+    "j6_cofbog",
+    "news.google.com",
+    "taegeuk",
+    "/images/layout/",
+    "/images/common/",
+    "eg_flag",
+    "kogl",
+    "opentype",
+    "logo",
+    "icon",
+)
+
+
 def _match_stock_image(item: dict[str, Any], stock_data: dict[str, Any], used_keys: set[str]) -> dict[str, str]:
-    # 1순위: 원문 기사/게시물에서 직접 추출했거나 기사에 직접 연결된 관련 사진 (구글 뉴스 로고 등 제외)
+    # 1순위: 원문 기사/게시물에서 직접 추출했거나 기사에 직접 연결된 관련 사진 (구글 뉴스 로고·정부 레이아웃 아이콘 제외)
     direct_url = (item.get("image_url") or "").strip()
-    if direct_url and "j6_cofbog" not in direct_url.lower() and "news.google.com" not in direct_url.lower():
+    if direct_url and not any(bad in direct_url.lower() for bad in BAD_DIRECT_IMAGE_PATTERNS):
         return {
             "url": direct_url,
             "alt": f"{item.get('headline', '')} 관련 이미지",
@@ -257,7 +271,7 @@ def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition
     if is_public_edition and cfg.web_public_mode and cfg.web_base_url:
         page_url = f"{cfg.web_base_url.rstrip('/')}/{issue['issue_number']}.html"
         og_block = (
-            f'<meta property="og:title" content="{esc(cfg.org_name)} 소식지 {esc(issue["issue_number"])}">\n'
+            f'<meta property="og:title" content="국공립대본부 노동 이슈 {esc(issue["issue_number"])}">\n'
             f'<meta property="og:type" content="article">\n'
             f'<meta property="og:url" content="{esc(page_url)}">\n'
             f'<meta property="og:description" content="{esc(issue["issue_date"])} 발행 · 국공립대 정책·노동 현안 브리핑">\n'
@@ -318,7 +332,7 @@ def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-{og_block}<title>{esc(cfg.org_name)} · Discover 브리핑 {esc(issue['issue_number'])}</title>
+{og_block}<title>국공립대본부 노동 이슈 · {esc(issue['issue_number'])}</title>
 <style>
   :root {{
     --bg-canvas: #191a1a;
@@ -750,7 +764,7 @@ def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition
           <span class="brand-mark" aria-hidden="true">✦</span>
           <div>
             <span class="brand-org">{esc(cfg.org_name)} · {esc(cfg.target_audience)}</span>
-            <h1 class="brand-title">지부장 데일리 브리핑</h1>
+            <h1 class="brand-title">국공립대본부 노동 이슈</h1>
           </div>
         </div>
         <div class="issue-meta-pill">
@@ -809,7 +823,7 @@ def render_telegram_message(bundle: dict[str, Any], cfg: AppConfig, is_draft: bo
     issue = bundle["issue"]
     rev = bundle["revision"]
     active = bundle["active_items"]
-    header_tag = "[초안 검수]" if is_draft else "[지부장 브리핑]"
+    header_tag = "[초안 검수]" if is_draft else "[국공립대본부 노동 이슈]"
     lines = [
         f"{header_tag} {cfg.org_name}",
         f"호수: {issue['issue_number']} (제{rev['revision_no']}판) · 발행일: {issue['issue_date']} · 포함 {len(active)}건",
@@ -848,7 +862,7 @@ def render_kakao_copy_text(bundle: dict[str, Any], cfg: AppConfig) -> str:
     rev = bundle["revision"]
     active = bundle["active_items"]
     lines = [
-        f"[{cfg.org_name}] 지부장 소식지 {issue['issue_number']} (제{rev['revision_no']}판, {issue['issue_date']})",
+        f"[{cfg.org_name}] 국공립대본부 노동 이슈 {issue['issue_number']} (제{rev['revision_no']}판, {issue['issue_date']})",
         "",
     ]
     if bundle["corrections"]:

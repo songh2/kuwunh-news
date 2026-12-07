@@ -64,7 +64,23 @@
       "alt": "대한민국 국무회의 회의장",
       "credit": "관련 사진 · 대한민국 국무회의",
       "fallback_gradient": "linear-gradient(135deg, #182026 0%, #1e3238 55%, #121517 100%)",
-      "keywords": ["국무회의", "시행령", "법령", "개정령안", "정부"]
+      "keywords": ["국무회의", "시행령", "법령", "개정령안", "정부", "정년연장"]
+    },
+    "moel_sejong": {
+      "host": "ojsfile.ohmynews.com",
+      "path": "/PHT_IMG_FILE/2020/0611/IE002652755_PHT.jpg",
+      "alt": "정부세종청사 고용노동부 청사 전경",
+      "credit": "관련 사진 · 정부세종청사 고용노동부",
+      "fallback_gradient": "linear-gradient(135deg, #16242b 0%, #1f3945 55%, #121517 100%)",
+      "keywords": ["고용노동부", "근로기준법", "휴게시간", "반차", "근로시간", "노동정책"]
+    },
+    "moel_equal_employment": {
+      "host": "www.worklaw.co.kr",
+      "path": "/ja_data/upload/intranet/worklaw/images/koyong.jpg",
+      "alt": "정부세종청사 고용노동부 건물 외경",
+      "credit": "관련 사진 · 고용노동부(노동관계법령 개정)",
+      "fallback_gradient": "linear-gradient(135deg, #1a232a 0%, #243944 55%, #121619 100%)",
+      "keywords": ["남녀고용평등법", "난임치료휴가", "육아기 단축", "성희롱", "개정사항", "고용노동부"]
     }
   }
 }

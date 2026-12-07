@@ -95,6 +95,8 @@ class _ArticleImageExtractor(HTMLParser):
     SKIP_PATTERNS = (
         "logo", "icon", "favicon", "btn_", "banner", "blank", "spacer", "mark", "sns_",
         "j6_cofbog", "news.google.com", "noimage", "no_image", "default_og", "og_default",
+        "taegeuk", "/images/layout/", "/images/common/", "eg_flag", "kogl", "opentype",
+        "symbol", "emblem", "img_flag",
     )
 
     def __init__(self, page_url: str) -> None:
