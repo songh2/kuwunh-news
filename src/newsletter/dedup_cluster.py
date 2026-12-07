@@ -21,6 +21,30 @@ from .scoring import ScoringResult, TaxonomyScorer
 REBUTTAL_MARKERS = ("반론", "반박", "해명", "설명자료", "대학 측", "입장 발표", "답변")
 INDEPENDENT_MARKERS = ("단독", "현장", "인터뷰", "르포", "확인 결과")
 
+# 동일 사안이 여러 채널에 중복 올라올 때 대표 출처 우선순위
+# (소관 부처 상세 정책자료실 > 소관 부처 보도자료·의안 > 정부 통합 정책브리핑 > 전문지 > 일반 언론)
+SOURCE_AUTHORITY_RANK: dict[str, int] = {
+    "moel_policy_data": 100,
+    "moe_policy_univ": 100,
+    "moel_press": 85,
+    "moe_press": 85,
+    "moe_explain": 85,
+    "assembly_bills": 85,
+    "korea_kr_policy": 70,
+    "mcst_policy_blog_rss": 65,
+    "labortoday_law_rss": 58,
+    "labortoday_rss": 55,
+    "unn_rss": 55,
+    "kyosu_rss": 55,
+    "google_news_public_labor_rss": 40,
+    "google_news_union_rss": 40,
+    "google_news_univ_policy_rss": 40,
+}
+
+
+def source_authority_rank(source_id: str) -> int:
+    return SOURCE_AUTHORITY_RANK.get(source_id or "", 20)
+
 
 def char_ngrams(text: str, n: int = 3) -> set[str]:
     cleaned = re.sub(r"[^0-9A-Za-z가-힣]", "", text or "")
@@ -155,21 +179,46 @@ def cluster_document_into_events(
                 "similarity": round(sim, 3),
             }
 
-        # 3) 높은 유사도 + 동일 단계 -> 보도자료 전재 묶기 (reprint_count만 증가)
+        # 3) 높은 유사도 + 동일 단계 -> 중복 묶기 (소관 부처 정책자료실 등 공식 권위 출처가 더 높으면 대표 문서 승격)
         if sim >= 0.55 and ev_stage == score.stage:
             with db.transaction() as conn:
-                conn.execute(
-                    """
-                    INSERT OR IGNORE INTO event_perspectives (
-                        event_id, doc_id, relation_type, speaker_label, key_point, created_at
-                    ) VALUES (?, ?, 'reprint', ?, ?, ?)
-                    """,
-                    (ev["event_id"], doc["doc_id"], score.speaker_label, "동일 자료 전재", ts),
-                )
-                conn.execute(
-                    "UPDATE events SET reprint_count = reprint_count + 1, updated_at = ? WHERE event_id = ?",
-                    (ts, ev["event_id"]),
-                )
+                rep_row = conn.execute(
+                    "SELECT source_id FROM raw_documents WHERE doc_id = ?",
+                    (ev["representative_doc_id"],),
+                ).fetchone()
+                rep_rank = source_authority_rank(rep_row["source_id"] if rep_row else "")
+                new_rank = source_authority_rank(doc.get("source_id", ""))
+                if new_rank > rep_rank:
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO event_perspectives (
+                            event_id, doc_id, relation_type, speaker_label, key_point, created_at
+                        ) VALUES (?, ?, 'primary', ?, ?, ?)
+                        """,
+                        (ev["event_id"], doc["doc_id"], score.speaker_label, "공식 원출처 승격", ts),
+                    )
+                    conn.execute(
+                        """
+                        UPDATE events
+                        SET representative_doc_id = ?, title = ?, priority_score = MAX(priority_score, ?),
+                            reprint_count = reprint_count + 1, updated_at = ?
+                        WHERE event_id = ?
+                        """,
+                        (doc["doc_id"], doc["title"], score.priority_score, ts, ev["event_id"]),
+                    )
+                else:
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO event_perspectives (
+                            event_id, doc_id, relation_type, speaker_label, key_point, created_at
+                        ) VALUES (?, ?, 'reprint', ?, ?, ?)
+                        """,
+                        (ev["event_id"], doc["doc_id"], score.speaker_label, "동일 자료 전재", ts),
+                    )
+                    conn.execute(
+                        "UPDATE events SET reprint_count = reprint_count + 1, updated_at = ? WHERE event_id = ?",
+                        (ts, ev["event_id"]),
+                    )
             return {
                 "action": "merged_reprint",
                 "event_id": int(ev["event_id"]),

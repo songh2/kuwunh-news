@@ -108,17 +108,32 @@ class TaxonomyScorer:
             )
         )
         # 공공기관(국립대) 단체협약 활용 정책 및 노동법률·노동위원회 판정 핵심 신호
-        is_public_labor_or_law = bool(signals) and any(
-            k in text
-            for k in (
-                "공공부문", "공공기관", "공무원", "단체협약", "단체교섭", "임금교섭",
-                "노동위원회", "중앙노동위원회", "중노위", "지방노동위원회", "지노위",
-                "부당해고", "부당노동행위", "차별시정", "교섭단위", "원청 사용자성",
-                "통상임금", "최저임금", "근로기준법", "노조법", "취업규칙", "임금체계",
-                "정년연장", "육아 단축근무", "육아휴직", "호봉", "경력 인정", "의무복무",
-                "제대군인", "퇴직급여", "산업안전", "중대재해",
+        labor_law_revision_terms = (
+            "개정 근로기준법", "근로기준법", "휴게시간", "반차", "난임치료휴가",
+            "육아기 단축", "육아휴직", "육아 단축근무", "출산전후휴가", "배우자 출산휴가",
+            "직장 내 성희롱", "직장 내 괴롭힘", "남녀고용평등법", "기간제법",
+            "산업안전보건법", "노조법", "제대군인법", "근로자퇴직급여",
+        )
+        is_direct_labor_law_revision = any(k in text for k in labor_law_revision_terms)
+        is_public_labor_or_law = bool(signals) and (
+            is_direct_labor_law_revision
+            or any(
+                k in text
+                for k in (
+                    "공공부문", "공공기관", "공무원", "단체협약", "단체교섭", "임금교섭",
+                    "노동위원회", "중앙노동위원회", "중노위", "지방노동위원회", "지노위",
+                    "부당해고", "부당노동행위", "차별시정", "교섭단위", "원청 사용자성",
+                    "통상임금", "최저임금", "취업규칙", "임금체계",
+                    "정년연장", "호봉", "경력 인정", "의무복무",
+                    "퇴직급여", "산업안전", "중대재해",
+                )
             )
         )
+        # 조합원에게 즉시 적용되는 근로기준법·노동관계법령 개정 안내는 최우선 가산
+        if is_direct_labor_law_revision:
+            score += 26.0
+        if doc.get("source_id") in {"moel_policy_data", "moe_policy_univ"} and (signals or is_direct_labor_law_revision):
+            score += 18.0
         if not is_higher_ed and not is_public_labor_or_law and not univs and not jobs:
             return ScoringResult(
                 universities=univs,
@@ -154,18 +169,20 @@ class TaxonomyScorer:
         # 분야 분류
         if any(k in text for k in ("노동위원회", "중노위", "지노위", "부당해고", "부당노동행위", "차별시정", "교섭단위", "원청 사용자성", "대법원", "행정법원", "판결", "판정")):
             category = "노동법률·판정"
+        elif is_direct_labor_law_revision or any(k in text for k in ("고등교육법", "시행령", "의안", "국무회의", "규제특례", "통폐합", "통합")):
+            category = "법령·제도"
         elif any(k in text for k in ("예산", "회계", "인건비", "수당", "임금", "호봉", "통상임금", "최저임금", "지원 대상", "억 원", "조 원")):
             category = "대학재정"
-        elif any(k in text for k in ("단체교섭", "임금교섭", "단체협약", "고용승계", "전보", "연장근로", "처우개선", "공무직위원회", "육아휴직", "단축근무", "정년연장", "경력 인정")):
+        elif any(k in text for k in ("단체교섭", "임금교섭", "단체협약", "고용승계", "전보", "연장근로", "처우개선", "공무직위원회", "단축근무", "정년연장", "경력 인정")):
             category = "노동·교섭"
-        elif any(k in text for k in ("고등교육법", "근로기준법", "노조법", "제대군인법", "시행령", "의안", "국무회의", "규제특례", "통폐합", "통합")):
-            category = "법령·제도"
         else:
             category = "고등교육"
 
         # 편집 순서(섹션) 배정
         # ① action_today ② national_policy ③ branch_field ④ followup_correction (reference는 하단)
-        if any(k in text for k in ("마감", "입법예고", "시행령", "국무회의 통과", "예산", "선정")) and score >= 28.0:
+        if is_direct_labor_law_revision and score >= 28.0:
+            section_code = "action_today"
+        elif any(k in text for k in ("마감", "입법예고", "시행령", "국무회의 통과", "예산", "선정")) and score >= 28.0:
             section_code = "action_today" if ("예산" in text or "선정" in text or "연장근로" in text) else "national_policy"
         elif univs and (jobs or signals):
             section_code = "branch_field"

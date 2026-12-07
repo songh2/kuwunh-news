@@ -101,6 +101,25 @@
       "notes": "국립대학(공공기관) 단체협약·임금·호봉·휴가·복무 제도 개선에 참고할 정부 정책 브리핑 수집."
     },
     {
+      "source_id": "moel_policy_data",
+      "organization": "고용노동부",
+      "name": "고용노동부 정책자료실(근로기준법·노동법령 실무 안내)",
+      "url": "https://www.moel.go.kr/policy/policydata/list.do",
+      "collector_type": "moel_policy_board",
+      "terms_basis": "고용노동부 누리집 정책자료실 공공누리(출처표시) 및 공식 링크 유입.",
+      "terms_verified_at": "2026-12-07",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": false
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "근로기준법·남녀고용평등법·산업안전보건법 등 조합원에게 즉시 적용되는 개정 법령 실무 안내 최우선 출처."
+    },
+    {
       "source_id": "moel_press",
       "organization": "고용노동부",
       "name": "고용노동부 보도자료(뉴스·소식)",
@@ -118,6 +137,25 @@
       "retention_days": 365,
       "enabled": true,
       "notes": "고용노동부 보도자료·설명자료 중 노사관계·단체협약·임금·근로시간·산업안전·공공부문 현안 수집."
+    },
+    {
+      "source_id": "korea_kr_policy",
+      "organization": "대한민국 정책브리핑",
+      "name": "대한민국 정책브리핑 공식 정책뉴스(korea.kr)",
+      "url": "https://www.korea.kr/news/policyNewsList.do",
+      "collector_type": "korea_kr_board",
+      "terms_basis": "문화체육관광부 대한민국 정책브리핑(korea.kr) 공공누리(출처표시) 및 공식 링크 유입.",
+      "terms_verified_at": "2026-12-07",
+      "permissions": {
+        "allow_collect": true,
+        "allow_store_excerpt": true,
+        "allow_ai_input": true,
+        "allow_summarize": true,
+        "allow_image_use": true
+      },
+      "retention_days": 365,
+      "enabled": true,
+      "notes": "정부 공식 정책브리핑. 동일 사안이 고용노동부 정책자료실에도 있으면 고용노동부 상세 자료를 대표 출처로 우선 채택한다."
     },
     {
       "source_id": "google_news_public_labor_rss",

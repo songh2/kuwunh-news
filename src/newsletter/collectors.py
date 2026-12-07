@@ -46,6 +46,8 @@ PRESERVED_QUERY_KEYS = {
     "aid",
     "art_id",
     "news_seq",
+    "bbs_seq",
+    "newsId",
 }
 
 
@@ -294,6 +296,86 @@ def parse_moel_board_html(source_row: dict[str, Any], html_text: str, limit: int
                 modified_at=pub,
                 license_note="고용노동부 누리집 보도자료(공공누리 출처표시)",
                 speaker_label="고용노동부 발표",
+            )
+        )
+        if len(items) >= limit:
+            break
+    return items
+
+
+def parse_moel_policy_board_html(source_row: dict[str, Any], html_text: str, limit: int = 15) -> list[CollectedItem]:
+    """고용노동부 정책자료실(policydata/list.do) HTML 목록에서 실무 안내 자료를 추출한다."""
+    parsed_src = urllib.parse.urlsplit(source_row["url"])
+    base_origin = f"{parsed_src.scheme}://{parsed_src.netloc}" if parsed_src.netloc else "https://www.moel.go.kr"
+    items: list[CollectedItem] = []
+    seen_seq: set[str] = set()
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html_text or "", re.S):
+        if "bbs_seq=" not in tr:
+            continue
+        seq_m = re.search(r"bbs_seq=(\d+)", tr)
+        a_m = re.search(r"<a[^>]+href=\"[^\"]*bbs_seq=\d+[^\"]*\"[^>]*>(.*?)</a>", tr, re.S)
+        if not seq_m or not a_m:
+            continue
+        seq = seq_m.group(1)
+        if seq in seen_seq:
+            continue
+        seen_seq.add(seq)
+        title = _strip_html(a_m.group(1))
+        if len(title) < 4:
+            continue
+        dt_m = re.search(r"(202\d)[.-](\d{2})[.-](\d{2})", tr)
+        pub = f"{dt_m.group(1)}-{dt_m.group(2)}-{dt_m.group(3)}" if dt_m else ""
+        full_url = f"{base_origin}/policy/policydata/view.do?bbs_seq={seq}"
+        items.append(
+            CollectedItem(
+                source_id=source_row["source_id"],
+                raw_url=full_url,
+                external_id=f"moel_policy:{seq}",
+                title=title,
+                excerpt="",
+                published_at=pub,
+                modified_at=pub,
+                license_note="고용노동부 정책자료실(공공누리 출처표시)",
+                speaker_label="고용노동부 정책자료",
+            )
+        )
+        if len(items) >= limit:
+            break
+    return items
+
+
+def parse_korea_kr_board_html(source_row: dict[str, Any], html_text: str, limit: int = 15) -> list[CollectedItem]:
+    """대한민국 정책브리핑(korea.kr) 정책뉴스 목록에서 기사 제목·요약·등록일·상세 링크를 추출한다."""
+    parsed_src = urllib.parse.urlsplit(source_row["url"])
+    base_origin = f"{parsed_src.scheme}://{parsed_src.netloc}" if parsed_src.netloc else "https://www.korea.kr"
+    items: list[CollectedItem] = []
+    seen_ids: set[str] = set()
+    for m in re.finditer(r"policyNewsView\.do\?newsId=(\d+)[^\"']*[\"'][^>]*>(.*?)</a>", html_text or "", re.S):
+        nid = m.group(1)
+        if nid in seen_ids:
+            continue
+        raw_text = _strip_html(m.group(2))
+        if len(raw_text) < 8:
+            continue
+        seen_ids.add(nid)
+        parts = re.split(r"\s{2,}", raw_text, maxsplit=1)
+        title = parts[0][:120].strip()
+        excerpt = parts[1][:300].strip() if len(parts) > 1 else ""
+        ctx = (html_text or "")[m.end() : m.end() + 400]
+        dt_m = re.search(r"(202\d)[.-](\d{2})[.-](\d{2})", ctx)
+        pub = f"{dt_m.group(1)}-{dt_m.group(2)}-{dt_m.group(3)}" if dt_m else ""
+        full_url = f"{base_origin}/news/policyNewsView.do?newsId={nid}"
+        items.append(
+            CollectedItem(
+                source_id=source_row["source_id"],
+                raw_url=full_url,
+                external_id=f"korea_kr:{nid}",
+                title=title,
+                excerpt=excerpt,
+                published_at=pub,
+                modified_at=pub,
+                license_note="대한민국 정책브리핑(공공누리 출처표시)",
+                speaker_label="대한민국 정책브리핑",
             )
         )
         if len(items) >= limit:
@@ -662,7 +744,7 @@ def run_live_collection(
     finally:
         conn.close()
 
-    runnable = [r for r in rows if r["collector_type"] in {"moe_board", "moel_board", "assembly_bill_api", "rss_feed", "google_news_rss"}]
+    runnable = [r for r in rows if r["collector_type"] in {"moe_board", "moel_board", "moel_policy_board", "korea_kr_board", "assembly_bill_api", "rss_feed", "google_news_rss"}]
     succeeded = 0
     failed = 0
     new_docs = 0
@@ -680,6 +762,12 @@ def run_live_collection(
             elif src["collector_type"] == "moel_board":
                 body = http_get(src["url"], 12)
                 collected = parse_moel_board_html(src, body, limit=src_limit)
+            elif src["collector_type"] == "moel_policy_board":
+                body = http_get(src["url"], 12)
+                collected = parse_moel_policy_board_html(src, body, limit=src_limit)
+            elif src["collector_type"] == "korea_kr_board":
+                body = http_get(src["url"], 12)
+                collected = parse_korea_kr_board_html(src, body, limit=src_limit)
             elif src["collector_type"] in {"rss_feed", "google_news_rss"}:
                 if src["collector_type"] == "google_news_rss" and gnews_calls > 0:
                     time.sleep(0.8)
