@@ -501,13 +501,124 @@ def create_correction_revision(
     }
 
 
+def _tg_api_post(token: str, method: str, payload: dict[str, Any], timeout: int = 15) -> dict[str, Any]:
+    endpoint = f"https://api.telegram.org/bot{token}/{method}"
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def send_telegram_photo_cards(
+    cfg: AppConfig,
+    bundle: dict[str, Any],
+    target_chat: str,
+) -> dict[str, Any]:
+    """텔레그램에서 기사별 대표사진 + 요약 + 지부 확인사항 + [원문 보기 ↗] 인라인 버튼 카드로 발송한다."""
+    import html as html_lib
+    from .renderer import _load_stock_pool, _match_stock_image
+
+    esc = html_lib.escape
+    issue = bundle["issue"]
+    rev = bundle["revision"]
+    active = bundle["active_items"]
+
+    # 1) 상단 호수 헤더 메시지 (+ 웹 소식지 URL이 설정된 경우 전체 보기 버튼 포함)
+    header_text = (
+        f"📰 <b>국공립대본부 노동 이슈</b>\n"
+        f"{esc(cfg.org_name)} · {esc(issue['issue_date'])} ({esc(issue['issue_number'])} 제{rev['revision_no']}판)\n"
+        f"총 <b>{len(active)}건</b>의 주요 노동·정책 현안을 카드 형식으로 전해드립니다."
+    )
+    header_payload: dict[str, Any] = {
+        "chat_id": target_chat,
+        "text": header_text,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+    if cfg.web_base_url:
+        web_url = f"{cfg.web_base_url.rstrip('/')}/"
+        header_payload["reply_markup"] = {
+            "inline_keyboard": [[{"text": "🌐 웹 소식지(Perplexity 스타일) 전체 보기", "url": web_url}]]
+        }
+    header_res = _tg_api_post(cfg.tg_bot_token, "sendMessage", header_payload)
+
+    # 2) 기사별 대표사진 + 요약 + 원문 보기 인라인 버튼 카드 발송
+    stock_data = _load_stock_pool(cfg)
+    used_keys: set[str] = set()
+    sent_cards: list[dict[str, Any]] = []
+
+    for idx, it in enumerate(active, start=1):
+        img_info = _match_stock_image(it, stock_data, used_keys)
+        action_label = "본부 요청" if it["action_type"] == "hq_request" else "지부 확인사항(편집 제안)"
+        caption = (
+            f"<b>{idx}. [{esc(it['category_tag'])} · {esc(it['target_label'])}]</b>\n"
+            f"<b>{esc(it['headline'])}</b>\n\n"
+            f"{esc(it['confirmed_facts'])}\n\n"
+            f"✦ <b>{action_label}</b>\n"
+            f"{esc(it['branch_check_note'])}\n\n"
+            f"<i>{esc(it['speaker_attribution'])} · {esc(it['evidence_dates'])}</i>"
+        )
+        # 텔레그램 sendPhoto caption 상한 1024자 준수
+        if len(caption) > 1000:
+            caption = caption[:995].rstrip() + "…"
+
+        url = (it.get("evidence_url") or "").strip()
+        reply_markup = (
+            {"inline_keyboard": [[{"text": "원문 보기 ↗", "url": url}]]}
+            if url.startswith("http")
+            else None
+        )
+
+        card_msg_id = ""
+        sent_as = "photo"
+        if img_info.get("url"):
+            photo_payload: dict[str, Any] = {
+                "chat_id": target_chat,
+                "photo": img_info["url"],
+                "caption": caption,
+                "parse_mode": "HTML",
+            }
+            if reply_markup:
+                photo_payload["reply_markup"] = reply_markup
+            try:
+                res = _tg_api_post(cfg.tg_bot_token, "sendPhoto", photo_payload)
+                card_msg_id = str((res.get("result") or {}).get("message_id", ""))
+            except Exception:
+                sent_as = "text_fallback"
+
+        if not card_msg_id:
+            sent_as = "text_fallback"
+            msg_payload: dict[str, Any] = {
+                "chat_id": target_chat,
+                "text": caption,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": False,
+            }
+            if reply_markup:
+                msg_payload["reply_markup"] = reply_markup
+            res = _tg_api_post(cfg.tg_bot_token, "sendMessage", msg_payload)
+            card_msg_id = str((res.get("result") or {}).get("message_id", ""))
+
+        sent_cards.append({"order": idx, "mode": sent_as, "message_id": card_msg_id})
+        time.sleep(0.35)
+
+    return {
+        "header_message_id": str((header_res.get("result") or {}).get("message_id", "")),
+        "cards_sent": len(sent_cards),
+        "cards": sent_cards,
+    }
+
+
 def send_latest_preview_to_telegram(
     db: Database,
     cfg: AppConfig,
     chat_id: str | None = None,
 ) -> dict[str, Any]:
-    """최신 호·판본의 텔레그램 브리핑 본문과 HTML 소식지 파일을 봇 1:1 대화방(또는 지정 chat_id)으로 즉시 발송한다."""
-    import dataclasses
+    """최신 호·판본을 텔레그램 포토 카드(대표사진+요약+원문 버튼)와 HTML 소식지 파일로 즉시 발송한다."""
     import uuid
 
     if not cfg.tg_bot_token:
@@ -539,10 +650,7 @@ def send_latest_preview_to_telegram(
 
     bundle = load_revision_bundle(db, issue_id, rev_no)
     paths = export_revision_outputs(db, cfg, issue_id, rev_no)
-    tg_text = render_telegram_message(bundle, cfg, is_draft=False)
-
-    live_cfg = dataclasses.replace(cfg, tg_dry_run=False)
-    text_res = default_telegram_send(live_cfg, target_chat, tg_text)
+    cards_res = send_telegram_photo_cards(cfg, bundle, target_chat)
 
     # 포토 피드 웹 소식지(HTML) 파일도 함께 첨부 발송
     boundary = "----NewsletterBoundary" + uuid.uuid4().hex
@@ -575,8 +683,8 @@ def send_latest_preview_to_telegram(
         "issue_number": issue_number,
         "revision_no": rev_no,
         "chat_id": target_chat,
-        "text_chunks_sent": text_res.get("chunks_sent", 1),
-        "text_message_id": text_res.get("message_id"),
+        "cards_sent": cards_res["cards_sent"],
+        "cards": cards_res["cards"],
         "document_sent": bool(doc_res.get("ok")),
         "document_message_id": str((doc_res.get("result") or {}).get("message_id", "")),
     }
