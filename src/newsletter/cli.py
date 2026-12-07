@@ -24,6 +24,7 @@ from .renderer import export_revision_outputs, load_revision_bundle
 from .review_bot import apply_item_edit, diff_revisions
 from .scoring import TaxonomyScorer
 from .summarizer import build_issue_draft
+from .web_publisher import publish_web_site
 
 
 def process_unclustered_documents(db: Database, cfg: AppConfig) -> dict[str, Any]:
@@ -262,6 +263,7 @@ def cmd_daily_run(
     issue_id = draft_res["issue_id"]
     rev_no = draft_res["revision_no"]
     outputs = export_revision_outputs(db, cfg, issue_id, rev_no)
+    web_pub = publish_web_site(db, cfg, issue_id, rev_no) if draft_res["item_count"] > 0 else None
 
     result: dict[str, Any] = {
         "issue_date": issue_date,
@@ -274,6 +276,7 @@ def cmd_daily_run(
         "dropped_count": len(cluster_res["dropped"]),
         "item_count": draft_res["item_count"],
         "outputs": {k: str(v) for k, v in outputs.items()},
+        "web_publish": web_pub,
         "publish_mode": "auto_publish" if (auto_publish or cfg.auto_publish) else "awaiting_editor_approval",
         "tg_dry_run": cfg.tg_dry_run,
     }
@@ -324,6 +327,8 @@ def main(argv: list[str] | None = None) -> int:
     p_daily.add_argument("--fallback-snapshot", default="", help="신규 수집 0건 시 사용할 보조 스냅샷 경로(시험용)")
     p_daily.add_argument("--since", default="", help="수집 기사 발행일 하한 (YYYY-MM-DD, 미지정 시 직전 발행일 이후)")
     p_daily.add_argument("--until", default="", help="수집 기사 발행일 상한 (YYYY-MM-DD, 미지정 시 오늘)")
+
+    sub.add_parser("publish-web", help="최신 소식지를 GitHub Pages용 docs/index.html 및 docs/archive/로 내보내기")
 
     p_preview = sub.add_parser("push-preview", help="최신 소식지 본문 및 HTML 파일을 텔레그램 봇으로 즉시 발송")
     p_preview.add_argument("--chat-id", default="", help="대상 chat_id (미지정 시 최근 /start 사용자 자동 감지)")
@@ -389,6 +394,11 @@ def main(argv: list[str] | None = None) -> int:
         if fb and not fb.is_absolute():
             fb = (cfg.base_dir / fb).resolve()
         res = cmd_daily_run(cfg, db, auto_publish=args.auto_publish, fallback_snapshot=fb, since_date=args.since or None, until_date=args.until or None)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "publish-web":
+        res = publish_web_site(db, cfg)
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
 

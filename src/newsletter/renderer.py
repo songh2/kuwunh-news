@@ -767,8 +767,11 @@ def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition
             <h1 class="brand-title">국공립대본부 노동 이슈</h1>
           </div>
         </div>
-        <div class="issue-meta-pill">
-          {esc(issue['issue_date'])} · <strong>{esc(issue['issue_number'])}</strong> (제{rev['revision_no']}판)
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="issue-meta-pill">
+            {esc(issue['issue_date'])} · <strong>{esc(issue['issue_number'])}</strong> (제{rev['revision_no']}판)
+          </div>
+          {('<a class="source-link" href="archive/index.html" style="padding:5px 11px;font-size:0.76rem;">지난 호 ↗</a>' if is_public_edition else '')}
         </div>
       </div>
       <nav class="filter-bar" aria-label="분야 필터">
@@ -863,8 +866,10 @@ def render_kakao_copy_text(bundle: dict[str, Any], cfg: AppConfig) -> str:
     active = bundle["active_items"]
     lines = [
         f"[{cfg.org_name}] 국공립대본부 노동 이슈 {issue['issue_number']} (제{rev['revision_no']}판, {issue['issue_date']})",
-        "",
     ]
+    if cfg.web_base_url:
+        lines.append(f"🌐 웹 소식지(포토 피드) 바로 보기: {cfg.web_base_url.rstrip('/')}/")
+    lines.append("")
     if bundle["corrections"]:
         lines.append(f"[정정판] {bundle['corrections'][0]['reason']}")
         lines.append("")

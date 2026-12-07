@@ -8,10 +8,8 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>/opt/homebrew/bin/python3.12</string>
-        <string>-m</string>
-        <string>newsletter.cli</string>
-        <string>daily-run</string>
+        <string>/bin/bash</string>
+        <string>/Users/hohyun/Documents/소식지자동화/daily-newsletter/scripts/run_scheduled_publish.sh</string>
     </array>
 
     <key>WorkingDirectory</key>
