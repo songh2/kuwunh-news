@@ -786,7 +786,7 @@ def render_mobile_html(bundle: dict[str, Any], cfg: AppConfig, is_public_edition
     {feed_grid_section}
 
     <footer class="page-footer">
-      <div><strong>{esc(cfg.org_name)}</strong> · 비공개 지부장 열람용</div>
+      <div><strong>{esc(cfg.org_name)}</strong> · 국공립대본부 노동 이슈 · <a href="{'https://' + 't.me/kuwunh_news'}" target="_blank" rel="noopener noreferrer" style="color:var(--teal);text-decoration:none;font-weight:600;">📢 텔레그램 채널 구독하기 ↗</a></div>
       <div>모든 브리핑은 이용 조건이 확인된 공식·허가 원자료에 근거하며, '편집 제안'은 지부 실무 점검용 안내입니다. 카드 상단 이미지는 원문에서 추출한 대표 이미지 또는 기사 대상 기관·주제와 직접 관련된 사진입니다.</div>
     </footer>
   </main>
@@ -856,6 +856,7 @@ def render_telegram_message(bundle: dict[str, Any], cfg: AppConfig, is_draft: bo
                 lines.append(f"  [검수표시] {' / '.join(it['verification_flags'])}")
             lines.append("")
 
+    lines.append("📢 국공립대본부 노동 이슈 구독하기: " + "https://" + "t.me/kuwunh_news")
     return "\n".join(lines).strip()
 
 
@@ -886,6 +887,7 @@ def render_kakao_copy_text(bundle: dict[str, Any], cfg: AppConfig) -> str:
         lines.append(f"   · 원문: {it['evidence_url']}")
         lines.append("")
 
+    lines.append("📢 국공립대본부 노동 이슈 텔레그램 구독하기: " + "https://" + "t.me/kuwunh_news")
     lines.append("※ 본 전달문은 비공개 지부장 공유용입니다. (전달 완료 후 본부 기록에 확인 표시)")
     return "\n".join(lines).strip()
 

@@ -555,10 +555,20 @@ def send_telegram_photo_cards(
     used_keys: set[str] = set()
     sent_cards: list[dict[str, Any]] = []
 
+    # 구독 링크 자동 구성 (.env에 @채널명이 있으면 해당 채널 링크 사용)
+    sub_channels = [
+        c.lstrip("@")
+        for c in sorted(cfg.tg_allowed_channel_ids)
+        if c.startswith("@") and not c.lower().endswith("_bot")
+    ]
+    channel_handle = sub_channels[0] if sub_channels else "kuwunh_news"
+    subscribe_url = "https://" + "t.me/" + channel_handle
+    subscribe_line = f'\n\n📢 <a href="{subscribe_url}">국공립대본부 노동 이슈 구독하기</a>'
+
     for idx, it in enumerate(active, start=1):
         img_info = _match_stock_image(it, stock_data, used_keys)
         action_label = "본부 요청" if it["action_type"] == "hq_request" else "지부 확인사항(편집 제안)"
-        caption = (
+        body_caption = (
             f"<b>{idx}. [{esc(it['category_tag'])} · {esc(it['target_label'])}]</b>\n"
             f"<b>{esc(it['headline'])}</b>\n\n"
             f"{esc(it['confirmed_facts'])}\n\n"
@@ -566,9 +576,11 @@ def send_telegram_photo_cards(
             f"{esc(it['branch_check_note'])}\n\n"
             f"<i>{esc(it['speaker_attribution'])} · {esc(it['evidence_dates'])}</i>"
         )
-        # 텔레그램 sendPhoto caption 상한 1024자 준수
-        if len(caption) > 1000:
-            caption = caption[:995].rstrip() + "…"
+        # 텔레그램 sendPhoto caption 상한 1024자 준수 (구독 푸터 길이 확보)
+        max_body = 1000 - len(subscribe_line)
+        if len(body_caption) > max_body:
+            body_caption = body_caption[: max_body - 1].rstrip() + "…"
+        caption = body_caption + subscribe_line
 
         url = (it.get("evidence_url") or "").strip()
         reply_markup = (
