@@ -299,6 +299,54 @@ def cmd_daily_run(
     return result
 
 
+def cmd_scheduled_publish(cfg: AppConfig, db: Database) -> dict[str, Any]:
+    """launchd 화·목 08:30 정기 실행용 순수 Python 엔트리포인트 (/bin/bash TCC 차단 우회)."""
+    import subprocess
+
+    result = cmd_daily_run(cfg, db, auto_publish=True)
+    git_status: dict[str, Any] = {"pushed": False, "reason": "no_remote"}
+    try:
+        remote = subprocess.run(
+            ["git", "remote", "get-url", "origin"],
+            cwd=str(cfg.base_dir),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if remote.returncode == 0 and remote.stdout.strip():
+            diff = subprocess.run(
+                ["git", "status", "--porcelain", "docs/"],
+                cwd=str(cfg.base_dir),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if diff.stdout.strip():
+                subprocess.run(["git", "add", "docs/"], cwd=str(cfg.base_dir), check=True)
+                subprocess.run(
+                    ["git", "commit", "-m", f"Publish 국공립대본부 노동 이슈 ({result['issue_date']})"],
+                    cwd=str(cfg.base_dir),
+                    check=True,
+                )
+                push = subprocess.run(
+                    ["git", "push", "origin", "main"],
+                    cwd=str(cfg.base_dir),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                git_status = {
+                    "pushed": push.returncode == 0,
+                    "stderr": push.stderr.strip()[:200] if push.returncode != 0 else "",
+                }
+            else:
+                git_status = {"pushed": False, "reason": "no_docs_changes"}
+    except Exception as exc:
+        git_status = {"pushed": False, "error": str(exc)}
+    result["git_pages_deploy"] = git_status
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="newsletter", description="국공립대본부 지부장 소식지 자동화 CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -329,6 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     p_daily.add_argument("--until", default="", help="수집 기사 발행일 상한 (YYYY-MM-DD, 미지정 시 오늘)")
 
     sub.add_parser("publish-web", help="최신 소식지를 GitHub Pages용 docs/index.html 및 docs/archive/로 내보내기")
+    sub.add_parser("scheduled-publish", help="launchd 화·목 08:30 정기 수집·텔레그램 발송·GitHub Pages 자동 푸시")
 
     p_preview = sub.add_parser("push-preview", help="최신 소식지 본문 및 HTML 파일을 텔레그램 봇으로 즉시 발송")
     p_preview.add_argument("--chat-id", default="", help="대상 chat_id (미지정 시 최근 /start 사용자 자동 감지)")
@@ -399,6 +448,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "publish-web":
         res = publish_web_site(db, cfg)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "scheduled-publish":
+        res = cmd_scheduled_publish(cfg, db)
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
 
