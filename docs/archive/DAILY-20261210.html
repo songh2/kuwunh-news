@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>국공립대본부 노동 이슈 · DAILY-20261210</title>
+<style>
+  :root {
+    --bg-canvas: #191a1a;
+    --bg-surface: #202222;
+    --bg-elevated: #262929;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --teal: #20b8cd;
+    --teal-soft: rgba(32, 184, 205, 0.13);
+    --teal-border: rgba(32, 184, 205, 0.34);
+    --amber: #f0b44c;
+    --red-alert: #e5534b;
+    --text-primary: #ececec;
+    --text-secondary: #b7bcbc;
+    --text-muted: #848a8a;
+    --radius-card: 16px;
+    --radius-sm: 10px;
+    --radius-pill: 999px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 16px; background: var(--bg-canvas); color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* ── TOP STICKY BAR (Perplexity Discover Style) ── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(25, 26, 26, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .topbar-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 14px 20px 12px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--teal-soft);
+    border: 1px solid var(--teal-border);
+    color: var(--teal);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    margin: 0;
+    font-family: "AppleMyungjo", "NanumMyeongjo", Georgia, serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .brand-org {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    display: block;
+    line-height: 1.25;
+  }
+  .issue-meta-pill {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+    white-space: nowrap;
+  }
+  .issue-meta-pill strong { color: var(--teal); font-weight: 600; }
+
+  /* ── FILTER PILLS ── */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-top: 12px;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-pill {
+    appearance: none;
+    border: 1px solid var(--border-subtle);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: var(--radius-pill);
+    padding: 6px 13px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    font-family: inherit;
+  }
+  .filter-pill:hover {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .filter-pill.is-active {
+    background: var(--teal-soft);
+    color: var(--teal);
+    border-color: var(--teal-border);
+    font-weight: 600;
+  }
+
+  /* ── MAIN CONTAINER ── */
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 22px 20px 56px;
+  }
+
+  .correction-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(229, 83, 75, 0.12);
+    border: 1px solid rgba(229, 83, 75, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    font-size: 0.86rem;
+    color: #f6b8b4;
+  }
+  .corr-tag {
+    background: var(--red-alert);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+  }
+
+  /* ── DISCOVER PHOTO CARDS ── */
+  .discover-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .discover-card:hover {
+    border-color: var(--teal-border);
+    transform: translateY(-2px);
+  }
+  .discover-card.is-hidden { display: none; }
+
+  .hero-card {
+    margin-bottom: 20px;
+  }
+
+  .card-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.45s ease;
+  }
+  .discover-card:hover .card-media img {
+    transform: scale(1.025);
+  }
+  .media-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(25, 26, 26, 0.14) 0%,
+      rgba(25, 26, 26, 0.04) 45%,
+      rgba(25, 26, 26, 0.76) 100%
+    );
+    pointer-events: none;
+  }
+  .media-pill {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(25, 26, 26, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--teal);
+    border: 1px solid var(--teal-border);
+    border-radius: var(--radius-pill);
+    padding: 4px 11px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .media-credit {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    background: rgba(16, 17, 17, 0.76);
+    color: rgba(236, 236, 236, 0.78);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.68rem;
+  }
+
+  .card-body {
+    padding: 20px 22px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .hero-card .card-body {
+    padding: 24px 26px 18px;
+  }
+
+  .card-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 0.78rem;
+  }
+  .tag-cat {
+    color: var(--teal);
+    font-weight: 600;
+  }
+  .tag-dot { color: var(--text-muted); }
+  .tag-target { color: var(--text-muted); font-weight: 500; }
+
+  .card-title {
+    margin: 0 0 12px;
+    font-family: "AppleMyungjo", "NanumMyeongjo", Georgia, serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+    line-height: 1.42;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .hero-card .card-title {
+    font-size: 1.5rem;
+    line-height: 1.36;
+  }
+
+  .card-summary {
+    margin: 0 0 16px;
+    font-size: 0.94rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+  .hero-card .card-summary {
+    font-size: 0.98rem;
+  }
+
+  /* ── INSIGHT / BRANCH CHECK BOX (Perplexity Answer Callout) ── */
+  .insight-box {
+    margin-top: auto;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--teal);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .insight-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .insight-icon { color: var(--teal); font-size: 0.85rem; }
+  .check-badge-suggest { color: var(--amber); }
+  .check-badge-hq { color: #ff8078; }
+  .insight-text {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--text-primary);
+    line-height: 1.62;
+  }
+
+  /* ── SOURCE FOOTER BAR (Perplexity Citation Chip) ── */
+  .card-source-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 22px;
+    border-top: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.015);
+  }
+  .hero-card .card-source-bar {
+    padding: 14px 26px;
+  }
+  .source-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .source-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--teal);
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .source-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .source-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .source-date {
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .source-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--teal);
+    background: var(--teal-soft);
+    border: 1px solid var(--teal-border);
+    border-radius: var(--radius-pill);
+    padding: 6px 13px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.18s ease;
+  }
+  .source-link:hover {
+    background: rgba(32, 184, 205, 0.24);
+  }
+
+  /* ── FEED GRID (2-column on desktop, 1-column on mobile) ── */
+  .feed-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .empty-state {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .empty-icon { font-size: 1.8rem; color: var(--teal); margin-bottom: 10px; }
+  .empty-state h2 { margin: 0 0 8px; font-size: 1.15rem; }
+  .empty-state p { margin: 0; color: var(--text-secondary); font-size: 0.92rem; }
+
+  .page-footer {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .page-footer strong { color: var(--text-secondary); }
+
+  @media (max-width: 720px) {
+    .topbar-inner { padding: 12px 16px 10px; }
+    .container { padding: 16px 14px 44px; }
+    .feed-grid { grid-template-columns: 1fr; gap: 16px; }
+    .hero-card .card-body, .card-body { padding: 18px 18px 14px; }
+    .hero-card .card-title { font-size: 1.28rem; }
+    .hero-card .card-source-bar, .card-source-bar { padding: 12px 18px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand-left">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <div>
+            <span class="brand-org">전국대학노동조합 국공립대본부 · 국공립대본부 소속 지부장(비공개)</span>
+            <h1 class="brand-title">국공립대본부 노동 이슈</h1>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="issue-meta-pill">
+            2026-12-10 · <strong>DAILY-20261210</strong> (제1판)
+          </div>
+          <a class="source-link" href="archive/index.html" style="padding:5px 11px;font-size:0.76rem;">지난 호 ↗</a>
+        </div>
+      </div>
+      <nav class="filter-bar" aria-label="분야 필터">
+        <button class="filter-pill is-active" data-filter="all" type="button">전체 (8)</button><button class="filter-pill" data-filter="action_today" type="button">오늘 확인할 일 (6)</button><button class="filter-pill" data-filter="national_policy" type="button">전국 공통 정책·재정 (2)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    
+    <article class="discover-card hero-card" data-section="action_today">
+      <div class="card-media" style="background: linear-gradient(135deg, #16242b 0%, #1e3742 58%, #121517 100%);">
+        <img class="cover-photo" src="https://cdn.labortoday.co.kr/news/thumbnail/202612/238175_116474_5800_v150.jpg" alt="개정 근로기준법(54조) 10일 시행, 4시간 근무 시 휴게시간 없이 퇴근 가능 관련 이미지" loading="eager" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">TOP BRIEF · 오늘 확인할 일</span>
+        <span class="media-credit">원문 대표 이미지(og:image)</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">근로조건/노동법</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">국공립대 공통</span>
+        </div>
+
+        <h2 class="card-title">개정 근로기준법(54조) 10일 시행, 4시간 근무 시 휴게시간 없이 퇴근 가능</h2>
+
+        <p class="card-summary">고용노동부는 하루 4시간 일하는 노동자가 원하면 휴게시간을 쓰지 않고 곧바로 퇴근할 수 있도록 하는 개정 근로기준법(54조)이 10일부터 시행된다고 9일 밝혔다. 개정 전에는 근로시간 4시간마다 30분 이상의 휴게시간을 근로시간 도중에 부여하도록 되어 있었다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">개정 근로기준법 시행에 따라 소속 대학의 4시간 근무 및 반차 사용 시 휴게시간 적용 방식이 어떻게 운영되고 있는지 지부 실무 차원에서 확인해 보실 것을 제안드립니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">노</span>
+          <div class="source-text">
+            <span class="source-name">매일노동뉴스 · labortoday.co.kr</span>
+            <span class="source-date">발표·등록 2026-12-10 · 매일노동뉴스 보도</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://www.labortoday.co.kr/news/articleView.html?idxno=238175" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    
+    <section class="feed-grid" aria-label="주요 브리핑 피드">
+    <article class="discover-card feed-card" data-section="action_today">
+      <div class="card-media" style="background: linear-gradient(135deg, #16242b 0%, #1e3742 58%, #121517 100%);">
+        <img class="cover-photo" src="https://cdn.labortoday.co.kr/news/thumbnail/202612/238184_116483_5806_v150.jpg" alt="근로복지공단 임금협약 잠정합의 계기 공무직 내부 임금격차 문제 제기 관련 이미지" loading="lazy" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">오늘 확인할 일</span>
+        <span class="media-credit">원문 대표 이미지(og:image)</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">임금·처우개선</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">공무직·무기계약직</span>
+        </div>
+
+        <h2 class="card-title">근로복지공단 임금협약 잠정합의 계기 공무직 내부 임금격차 문제 제기</h2>
+
+        <p class="card-summary">매일노동뉴스 보도에 따르면 지난 7일 근로복지공단 노사는 전면파업을 하루 앞두고 2026년도 임금협약에 잠정합의했습니다. 그동안 공단 노동자들은 소속 노조와 직종을 넘어 정당한 임금과 노동조건 개선, 인력과 예산 확보를 위해 함께 투쟁했으며 공무직 노동자도 현장에 동참했습니다. 다만 공무직 노조 위원장은 이번 잠정합의를 계기로 공단이 유사 사회보험기관과의 임금격차 해소를 요구하는 한편 공단 내부에도 해결해야 할 임금격차가 존재한다는 점을 지적하며 공무직의 현실을 제기했습니다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">각 지부에서는 교내 공무직·무기계약직과 타 직종 간 임금격차 현황이나 처우개선 요구 사항이 있는지 실무 차원에서 점검해 보실 수 있습니다. 추후 교섭 의제를 준비할 때 직종 간 형평성과 관련한 현장 조합원 의견을 미리 확인해 두는 것도 참고가 될 수 있습니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">노</span>
+          <div class="source-text">
+            <span class="source-name">매일노동뉴스 · labortoday.co.kr</span>
+            <span class="source-date">발표·등록 2026-12-10 · 매일노동뉴스 보도</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://www.labortoday.co.kr/news/articleView.html?idxno=238184" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    
+    <article class="discover-card feed-card" data-section="action_today">
+      <div class="card-media" style="background: linear-gradient(135deg, #1b2228 0%, #26343d 55%, #14171a 100%);">
+        <img class="cover-photo" src="https://ojsfile.ohmynews.com/STD_IMG_FILE/2023/0906/IE003200113_STD.jpg" alt="정부세종청사 교육부 청사 전경" loading="lazy" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">오늘 확인할 일</span>
+        <span class="media-credit">관련 사진 · 정부세종청사 교육부</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">대학재정·정책</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">서울대학교·경상국립대학교</span>
+        </div>
+
+        <h2 class="card-title">경상국립대 교수회, &#x27;서울대 10개 만들기&#x27; 예산 4200억 원 증액 및 9개 거점국립대 지원 요구</h2>
+
+        <p class="card-summary">더경남뉴스 보도에 따르면 경상국립대 교수회는 &#x27;서울대 10개 만들기&#x27; 예산을 4200억 원으로 늘려 9개 거점국립대 모두를 지원해야 한다는 입장을 발표했다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">거점국립대 지원 예산과 관련하여 지부 차원에서 대학 본부 및 교수회의 관련 입장이나 후속 동향을 실무적으로 확인해 보시길 제안드립니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">더</span>
+          <div class="source-text">
+            <span class="source-name">더경남뉴스 · news.google.com</span>
+            <span class="source-date">발표·등록 2026-12-09 · 더경남뉴스 보도</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://news.google.com/rss/articles/CBMiVEFVX3lxTE0wRWlwa1pPbXdDbzI3Z05sOHExYWxNTHVxQk9yNU90NGwzQnVQNWpFYl9wZ2t4enhmd09kU2Q5SGNZXzN3dWpvemxZRmdPMDlRQWEwYg?oc=5" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    
+    <article class="discover-card feed-card" data-section="action_today">
+      <div class="card-media" style="background: linear-gradient(135deg, #16242b 0%, #1f3945 55%, #121517 100%);">
+        <img class="cover-photo" src="https://ojsfile.ohmynews.com/PHT_IMG_FILE/2020/0611/IE002652755_PHT.jpg" alt="정부세종청사 고용노동부 청사 전경" loading="lazy" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">오늘 확인할 일</span>
+        <span class="media-credit">관련 사진 · 정부세종청사 고용노동부</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">노동정책</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">국공립대 공통</span>
+        </div>
+
+        <h2 class="card-title">고용노동부 정책자료 &#x27;단기 육아휴직 제도 안내&#x27;(안)</h2>
+
+        <p class="card-summary">고용노동부 정책자료로 &#x27;단기 육아휴직 제도 안내&#x27;가 안 단계로 확인되었으며, 대상 후보는 국공립대 공통으로 분류되어 있습니다. 다만 원자료 발췌 본문이 제공되지 않아 구체적인 세부 내용은 확인되지 않았습니다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">지부 실무 차원에서 고용노동부 원문 정책자료를 확보해 구체적인 안내 내용을 확인해 보시기를 제안합니다. 아울러 대학 내 관련 복무 규정과의 연계 여부도 함께 살펴보시면 좋겠습니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">고</span>
+          <div class="source-text">
+            <span class="source-name">고용노동부 정책자료 · moel.go.kr</span>
+            <span class="source-date">발표·등록 2026-12-09 · 고용노동부 정책자료</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://www.moel.go.kr/policy/policydata/view.do?bbs_seq=20261200473" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    
+    <article class="discover-card feed-card" data-section="action_today">
+      <div class="card-media" style="background: linear-gradient(135deg, #1a232a 0%, #243944 55%, #121619 100%);">
+        <img class="cover-photo" src="https://www.worklaw.co.kr/ja_data/upload/intranet/worklaw/images/koyong.jpg" alt="정부세종청사 고용노동부 건물 외경" loading="lazy" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">오늘 확인할 일</span>
+        <span class="media-credit">관련 사진 · 고용노동부(노동관계법령 개정)</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">노동정책·휴게시간</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">국공립대 공통</span>
+        </div>
+
+        <h2 class="card-title">고용노동부, 4시간 근무 시 노동자 요청에 따른 휴게시간 없는 퇴근 관련 발표</h2>
+
+        <p class="card-summary">고용노동부는 4시간 근무 시 노동자가 요청하면 휴게시간 없이 바로 퇴근할 수 있다고 발표하였습니다. 현재 확인된 단계는 발표 단계입니다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">지부 내 4시간 근무 형태가 적용되는 조합원 현황과 현재 휴게시간 운영 실태를 실무적으로 살펴보시는 것을 제안합니다. 향후 고용노동부의 구체적인 발표 내용이 확인되면 대학 내 적용 여부를 점검해 보시기 바랍니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">고</span>
+          <div class="source-text">
+            <span class="source-name">고용노동부 · moel.go.kr</span>
+            <span class="source-date">발표·등록 2026-12-09 · 고용노동부 발표</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=20378" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    
+    <article class="discover-card feed-card" data-section="action_today">
+      <div class="card-media" style="background: linear-gradient(135deg, #16242b 0%, #1e3742 58%, #121517 100%);">
+        <img class="cover-photo" src="https://cdn.news.unn.net/news/thumbnail/202612/602237_430718_54_v150.jpg" alt="가톨릭대, 전국 대학생 회계 경진대회서 대상 등 4개 팀 수상 관련 이미지" loading="lazy" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">오늘 확인할 일</span>
+        <span class="media-credit">원문 대표 이미지(og:image)</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">대학동향</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">국립창원대학교</span>
+        </div>
+
+        <h2 class="card-title">가톨릭대, 전국 대학생 회계 경진대회서 대상 등 4개 팀 수상</h2>
+
+        <p class="card-summary">한국대학신문 보도에 따르면 가톨릭대학교는 한국관리회계학회와 한국국제회계학회가 각각 주최한 전국 대학생 회계 경진대회에서 재학생 17명으로 구성된 4개 팀이 대상, 우수상, 장려상을 수상했다고 밝혔다. 올해 각 대회에는 약 20개 팀이 참가해 3차에 걸친 심사를 거쳐 최종 수상팀이 선정됐으며, 발췌문 말미에는 지난달 29일 국립창원대에서 행사가 열렸음이 일부 언급되어 있다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">본 기사는 타 대학 재학생의 공모전 수상 소식으로 발췌문 기준 국립창원대는 지난달 29일 개최 장소로만 일부 언급되어 있습니다. 원문 후반부에 국립창원대학교 관련 추가 내용이나 지부 실무와 연관된 사항이 있는지 참고 차원에서 확인해 보실 것을 제안합니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">대</span>
+          <div class="source-text">
+            <span class="source-name">한국대학신문 · news.unn.net</span>
+            <span class="source-date">발표·등록 2026-12-09 · 한국대학신문 보도</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://news.unn.net/news/articleView.html?idxno=602237" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    
+    <article class="discover-card feed-card" data-section="national_policy">
+      <div class="card-media" style="background: linear-gradient(135deg, #1e1d24 0%, #2b2938 55%, #141418 100%);">
+        <img class="cover-photo" src="https://cdn.laborplus.co.kr/news/photo/202507/36006_59481_226.jpg" alt="국회 앞 노동조합 기자회견 현장" loading="lazy" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">전국 공통 정책·재정</span>
+        <span class="media-credit">관련 사진 · 노동조합 기자회견</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">임금·수당</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">공무직·무기계약직</span>
+        </div>
+
+        <h2 class="card-title">곡성군, 내년 비정규직 공정수당·임금보전수당 지급 발표</h2>
+
+        <p class="card-summary">국제뉴스 보도에 따르면 곡성군이 내년 비정규직을 대상으로 공정수당과 임금보전수당을 지급한다고 발표했습니다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">지자체의 비정규직 수당 지급 발표 사례를 참고하여 지부 내 관련 직종의 수당 현황을 점검해 보실 수 있습니다. 향후 처우개선 논의 시 참고 자료로 활용할 수 있을지 지부 실무 차원에서 검토해 보시기 바랍니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">국</span>
+          <div class="source-text">
+            <span class="source-name">국제뉴스 · news.google.com</span>
+            <span class="source-date">발표·등록 2026-12-08 · 국제뉴스 보도</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://news.google.com/rss/articles/CBMibkFVX3lxTE1ueU00aHFFSFN2UldGT3JXTXVJQVBhTEY4dlhRX3pwQ1FiZTBoN3ZSbzVfWm52cklqdGdUclRGQV9QdmVTWEYtSkIwSVZyNVNKTjVBVy1aN2c2aGlMcVZwRXRyb3IxN0pFbk9YYmVB?oc=5" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    
+    <article class="discover-card feed-card" data-section="national_policy">
+      <div class="card-media" style="background: linear-gradient(135deg, #182026 0%, #1e3238 55%, #121517 100%);">
+        <img class="cover-photo" src="https://cdn.educhang.co.kr/news/photo/202610/10120_14063_3442.jpg" alt="국회 교육위원회 국정감사 회의장" loading="lazy" referrerpolicy="no-referrer">
+        <div class="media-scrim"></div>
+        <span class="media-pill">전국 공통 정책·재정</span>
+        <span class="media-credit">관련 사진 · 국회 교육위원회 국정감사</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-tags">
+          <span class="tag-cat">임금·처우개선</span>
+          <span class="tag-dot">·</span>
+          <span class="tag-target">공무직·무기계약직</span>
+        </div>
+
+        <h2 class="card-title">곡성군, 비정규직 처우 개선 및 최저임금 118% 보장 추진</h2>
+
+        <p class="card-summary">남도방송 보도에 따르면 곡성군은 비정규직 처우 개선을 위해 최저임금 118% 보장을 추진한다고 발표했습니다.</p>
+
+        <div class="insight-box">
+          <div class="insight-head">
+            <span class="insight-icon" aria-hidden="true">✦</span>
+            <span class="check-badge-suggest">지부 확인사항 · 편집 제안</span>
+          </div>
+          <p class="insight-text">타 지자체의 비정규직 처우 개선 추진 사례를 참고해 지부 내 공무직·무기계약직의 임금 및 처우 현황을 점검해 보시길 제안합니다. 향후 구체적인 추진 내용이 추가로 확인되는지 실무 차원에서 살펴보시면 도움이 될 것입니다.</p>
+        </div>
+      </div>
+
+      <footer class="card-source-bar">
+        <div class="source-meta">
+          <span class="source-avatar" aria-hidden="true">남</span>
+          <div class="source-text">
+            <span class="source-name">남도방송 · news.google.com</span>
+            <span class="source-date">발표·등록 2026-12-08 · 남도방송 보도</span>
+          </div>
+        </div>
+        <a class="source-link" href="https://news.google.com/rss/articles/CBMibEFVX3lxTE90Y3d1V016ZllOR2kxdEsyN2oza2JZQnN1d1dXVWRZWXh4VVlUbkxMOGY0a1BFcEl0VXRvUFlaSHlfcTJXSVpqczJBdm12YmMzdnlzMWM0RkdGUTRmVks5QWFpTnF0ZE9nQlNIcdIBb0FVX3lxTE9fVENaeTlva1hoMDFoMGZqcUFndHJ5Ql9uaHVlZF9IS2pCcERTNjNGRVBmajFEaGdJZEk0YTRJbTNKaEgyanRxMXVzajBWZVBZVTBvbEVLMEFIa0RSNTJLRUFyd095VkJIZXZCbWswMA?oc=5" target="_blank" rel="noopener noreferrer">
+          원문 보기 <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+    </article>
+    </section>
+
+    <footer class="page-footer">
+      <div><strong>전국대학노동조합 국공립대본부</strong> · 국공립대본부 노동 이슈 · <a href="https://t.me/kuwunh_news" target="_blank" rel="noopener noreferrer" style="color:var(--teal);text-decoration:none;font-weight:600;">📢 텔레그램 채널 구독하기 ↗</a></div>
+      <div>모든 브리핑은 이용 조건이 확인된 공식·허가 원자료에 근거하며, '편집 제안'은 지부 실무 점검용 안내입니다. 카드 상단 이미지는 원문에서 추출한 대표 이미지 또는 기사 대상 기관·주제와 직접 관련된 사진입니다.</div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var pills = document.querySelectorAll('.filter-pill');
+      var cards = document.querySelectorAll('.discover-card');
+      pills.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          pills.forEach(function (p) { p.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          var target = btn.getAttribute('data-filter');
+          cards.forEach(function (card) {
+            if (target === 'all' || card.getAttribute('data-section') === target) {
+              card.classList.remove('is-hidden');
+            } else {
+              card.classList.add('is-hidden');
+            }
+          });
+        });
+      });
+      document.querySelectorAll('img.cover-photo').forEach(function (img) {
+        img.addEventListener('error', function () {
+          img.style.display = 'none';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
